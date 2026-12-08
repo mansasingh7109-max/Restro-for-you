@@ -1,8 +1,8 @@
-// order-sync.js - SEPARATE FILE - Customer OTP + Admin Status - SAB SYNC
-// Kaam:
-// Customer OTP save -> orders + restro_orders + santra_orders + album_orders + customers/{mobile}/orders
-// Admin Status update -> wahi 5 jagah update
-// Isliye Customer ko orders.html me dikhega aur Admin ko admin.html me dikhega - dono same
+// order-sync.js - UPDATED V2 - Customer OTP + Admin Status - SAB SYNC
+// 1. Galat OTP save nahi hoga - Admin wale OTP se check hoga
+// 2. Admin OTP save -> Confirm Ordered by Restro
+// 3. Customer sahi OTP -> Order OTP Confirm by Customer
+// 4. Admin Status -> Confirmed / Packed / Out / Delivered - dono jagah dikhega
 
 (function(){
   if(window.__ORDER_SYNC_LOADED__) return;
@@ -35,20 +35,15 @@
     return new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
   }
 
-  // Sab collection me ek sath save karne wala main function
   async function saveToAllPlaces(orderId, upd, orderObj){
     let db = getDB();
     if(!db || !orderId) return false;
     let mobile = getMobileFromOrder(orderObj || {});
-    // 1. orders - main
     try{ await db.collection('orders').doc(orderId).set(upd, {merge:true}); }catch(e){}
-    // 2. restro_orders
     try{ await db.collection('restro_orders').doc(orderId).set(upd, {merge:true}); }catch(e){}
-    // 3. santra_orders
     try{ await db.collection('santra_orders').doc(orderId).set(upd, {merge:true}); }catch(e){}
-    // 4. album_orders
     try{ await db.collection('album_orders').doc(orderId).set(upd, {merge:true}); }catch(e){}
-    // 5. Customer ki apni ID me - customers/{mobile}/orders/{orderId} - SABSE IMPORTANT
+    try{ await db.collection('order_otps').doc(orderId).set(upd, {merge:true}); }catch(e){}
     try{
       if(mobile){
         await db.collection('customers').doc(mobile).collection('orders').doc(orderId).set(upd, {merge:true});
@@ -57,35 +52,130 @@
     return true;
   }
 
-  // ============ 1. CUSTOMER SIDE - WhatsApp OTP SAVE ============
-  // orders.html se call hoga: saveCustomerOTP(orderId, otp)
+  // Admin ne jo OTP bheja hai, wo lao - order_otps / orders / restro_orders se
+  async function getAdminOTP(orderId){
+    let db = getDB();
+    if(!db) return '';
+    // 1. order_otps - sabse pakka - Admin yahi save karta hai
+    try{
+      let s1 = await db.collection('order_otps').doc(orderId).get();
+      if(s1.exists){
+        let d = s1.data();
+        if(d.adminOTP) return String(d.adminOTP).trim();
+        // Agar customer ne abhi tak save nahi kiya hai, to otp hi admin wala hai
+        if(!d.otpSavedByCustomer && d.otp) return String(d.otp).trim();
+        if(d.adminOTP) return String(d.adminOTP).trim();
+      }
+    }catch(e){}
+    // 2. orders
+    try{
+      let s2 = await db.collection('orders').doc(orderId).get();
+      if(s2.exists){
+        let d = s2.data();
+        if(d.adminOTP) return String(d.adminOTP).trim();
+        if(!d.otpSavedByCustomer && d.otp) return String(d.otp).trim();
+      }
+    }catch(e){}
+    // 3. restro_orders
+    try{
+      let s3 = await db.collection('restro_orders').doc(orderId).get();
+      if(s3.exists){
+        let d = s3.data();
+        if(d.adminOTP) return String(d.adminOTP).trim();
+        if(!d.otpSavedByCustomer && d.otp) return String(d.otp).trim();
+      }
+    }catch(e){}
+    return '';
+  }
+
+  // ============ ADMIN SIDE - Admin OTP Save ============
+  // Admin jab OTP save karega to ye chalega
+  // Admin file me Save OTP button se isko jodna hai
+  window.adminSaveOrderOTP = async function(orderId, otp){
+    if(!orderId) return alert('Order ID nahi mila');
+    otp = String(otp || '').trim();
+    if(otp.length !== 6) return alert('6 digit OTP likho');
+    let order = {};
+    try{
+      if(window.allOrders) order = window.allOrders.find(o => (o.id===orderId || o.orderId===orderId)) || {};
+      if(!order.id && window.orderMap && window.orderMap[orderId]) order = window.orderMap[orderId];
+    }catch(e){}
+    let upd = {
+      orderId: orderId, id: orderId,
+      adminOTP: otp,
+      otp: otp,
+      adminOtpSaved: true,
+      adminOtpSaveTime: nowStr(),
+      otpSavedByAdmin: true,
+      // Yahi line Admin + Customer dono ko dikhegi
+      adminOtpStatus: 'Confirm Ordered by Restro',
+      customerMessage: '✅ Confirm Ordered by Restro - Admin ne OTP bheja hai, apna OTP dalo',
+      status: 'Confirm Ordered by Restro',
+      adminStatus: 'Confirm Ordered by Restro'
+    };
+    await saveToAllPlaces(orderId, upd, order);
+    alert('✅ Admin OTP Saved - Confirm Ordered by Restro\nAb Customer ko orders.html me bhi dikhega');
+    try{ if(window.renderTable) window.renderTable(); }catch(e){}
+    return true;
+  };
+
+  // ============ 1. CUSTOMER SIDE - WhatsApp OTP SAVE - CHECK ke sath ============
   window.saveCustomerOTP = async function(orderId, otp){
     if(!orderId) return alert('Order ID nahi mila');
-    if(!otp || String(otp).trim().length !== 6) return alert('6 digit OTP likho');
-    otp = String(otp).trim();
+    otp = String(otp || '').trim();
+    if(otp.length !== 6) return alert('6 digit OTP likho');
+
+    // Admin wala OTP lao
+    let adminOTP = await getAdminOTP(orderId);
+
+    if(!adminOTP){
+      return alert('❌ Admin ne abhi tak OTP bheja hi nahi hai\nPehle Admin se OTP mango, phir dalo. Save nahi hua.');
+    }
+
+    // Galat OTP hai to SAVE MAT KARO
+    if(otp !== adminOTP){
+      alert('❌ Wrong OTP hai! Save nahi hua.\nTumne dala: ' + otp + '\nSahi OTP WhatsApp pe Admin wala dalo.');
+      return false;
+    }
+
+    // Sahi OTP hai to hi save karo
     let order = {};
     try{ order = (window.allOrders || []).find(o => (o.id===orderId || o.orderId===orderId)) || {}; }catch(e){}
     let upd = {
       orderId: orderId, id: orderId,
       otp: otp, customerOTP: otp,
+      adminOTP: adminOTP,
       otpSavedByCustomer: true,
       otpSaveTime: nowStr(),
       verifiedAt: Date.now(),
-      customerOtpStatus: 'OTP SAVED',
-      // Customer ne OTP save kiya, ab Admin ko pata chalega order confirm karne ke liye
-      customerMessage: 'Customer ne WhatsApp OTP save kar diya hai - Order Confirm karo'
+      otpMatched: true,
+      customerOtpStatus: 'Order OTP Confirm by Customer',
+      // Yahi line Customer ke orders.html me dikhegi
+      customerMessage: '✅ Order OTP Confirm by Customer - OTP sahi hai, Order Confirm ho gaya',
+      status: 'Order OTP Confirm by Customer',
+      orderConfirmedByCustomer: true
     };
     await saveToAllPlaces(orderId, upd, order);
-    alert('✅ WhatsApp Order OTP Saved\nAb Admin ko bhi dikhega - Customer ne OTP save kiya hai');
+    alert('✅ Sahi OTP hai - Order OTP Confirm by Customer\nAb Admin ko bhi dikhega');
     try{ if(window.loadOrdersClean) window.loadOrdersClean(); }catch(e){}
     return true;
   };
 
-  // Customer Cancel OTP
+  // Customer Cancel OTP - bhi check ke sath
   window.saveCustomerCancelOTP = async function(orderId, otp){
     if(!orderId) return alert('Order ID nahi mila');
-    if(!otp || String(otp).trim().length !== 6) return alert('6 digit Cancel OTP likho');
-    otp = String(otp).trim();
+    otp = String(otp || '').trim();
+    if(otp.length !== 6) return alert('6 digit Cancel OTP likho');
+    let db = getDB();
+    let adminCancelOTP = '';
+    try{
+      let sc = await db.collection('order_otps').doc(orderId).get();
+      if(sc.exists) adminCancelOTP = sc.data().cancelOTP || sc.data().adminCancelOTP || '';
+    }catch(e){}
+    if(adminCancelOTP && otp !== String(adminCancelOTP).trim()){
+      alert('❌ Wrong Cancel OTP hai! Save nahi hua.');
+      return false;
+    }
     let order = {};
     try{ order = (window.allOrders || []).find(o => (o.id===orderId || o.orderId===orderId)) || {}; }catch(e){}
     let upd = {
@@ -93,7 +183,7 @@
       cancelOTP: otp,
       cancelOTPSavedByCustomer: true,
       cancelOTPSaveTime: nowStr(),
-      customerCancelOtpStatus: 'CANCEL OTP SAVED'
+      customerCancelOtpStatus: 'CANCEL OTP SAVED - VERIFIED'
     };
     await saveToAllPlaces(orderId, upd, order);
     alert('✅ WhatsApp Cancel OTP Saved');
@@ -102,14 +192,11 @@
   };
 
   // ============ 2. ADMIN SIDE - Status Update ============
-  // admin.html se call hoga: adminUpdateOrder(orderId, 'Confirmed')
-  // Status: Pending, Confirmed, Packed, Out for Delivery, Shipped, Delivered, Cancelled
   window.adminUpdateOrder = async function(orderId, newStatus, extraNote){
     if(!orderId) return alert('Order ID nahi mila');
     if(!newStatus) return alert('Status chuno');
     let order = {};
     try{
-      // Admin wali file me allOrders ya orderMap ho sakta hai
       if(window.allOrders) order = window.allOrders.find(o => (o.id===orderId || o.orderId===orderId)) || {};
       if(!order.id && window.orderMap && window.orderMap[orderId]) order = window.orderMap[orderId];
     }catch(e){}
@@ -123,9 +210,8 @@
       lastUpdate: nowStr(),
       lastUpdateBy: 'Admin'
     };
-    // Status ke hisab se customer ko dikhne wala message
     if(newStatus === 'Confirmed'){
-      upd.customerMessage = '✅ Order Confirm ho gaya hai - OTP Saved';
+      upd.customerMessage = '✅ Order Confirm ho gaya hai - Confirm Ordered by Restro';
       upd.orderConfirmed = true;
       upd.confirmTime = nowStr();
     }
@@ -150,11 +236,10 @@
     await saveToAllPlaces(orderId, upd, order);
     alert('✅ Admin Update Saved - ' + newStatus + '\nAb Customer ko orders.html me bhi dikhega');
     try{ if(window.loadAdminOrders) window.loadAdminOrders(); }catch(e){}
-    try{ if(window.loadOrdersClean) window.loadOrdersClean(); }catch(e){}
+    try{ if(window.renderTable) window.renderTable(); }catch(e){}
     return true;
   };
 
-  // Admin ke liye shortcut buttons ke liye
   window.adminConfirmOrder = function(id){ return window.adminUpdateOrder(id, 'Confirmed'); };
   window.adminPackedOrder = function(id){ return window.adminUpdateOrder(id, 'Packed'); };
   window.adminShipOrder = function(id){ return window.adminUpdateOrder(id, 'Out for Delivery'); };
