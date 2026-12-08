@@ -373,14 +373,24 @@ function saveCustomerCancelOTP(id, otpVal){
   if(v) document.getElementById('cancel_otp_'+id).value = v;
   return saveCancelOTP(id);
 } 
+
+
+
   
-  function verifyOTP(id){let otp=document.getElementById('order_otp_'+id).value.trim();
+function verifyOTP(id){let otp=document.getElementById('order_otp_'+id).value.trim();
 if(otp.length!=6)return alert('6 digit OTP likho');
 let order=allOrders.find(o=>o.id===id)||{};
 let login=order.loginMobile||order.customerMobile||order.mobile||currentCustomerMobile||'';
 let nowStr=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
 let upd={otp:otp,customerOTP:otp,otpSavedByCustomer:true,otpSaveTime:nowStr,verifiedAt:Date.now()};
-db.collection('orders').doc(id).update(upd).then(()=>{alert('✅ WhatsApp Order OTP Saved');loadOrdersClean();}).catch(()=>{db.collection('restro_orders').doc(id).update(upd).then(()=>{alert('✅ WhatsApp Order OTP Saved');loadOrdersClean();});});}
+let p1=db.collection('orders').doc(id).update(upd).catch(()=>{});
+let p2=db.collection('restro_orders').doc(id).update(upd).catch(()=>{});
+let p3=db.collection('customers').doc(String(login).slice(-10)).collection('orders').doc(id).update(upd).catch(()=>{});
+Promise.all([p1,p2,p3]).then(()=>{alert('✅ WhatsApp Order OTP Saved');loadOrdersClean();});}  
+
+
+
+  
 function saveCancelOTP(id){let otp=document.getElementById('cancel_otp_'+id).value.trim();
 if(otp.length!=6)return alert('6 digit Cancel OTP likho');
 let nowStr=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
