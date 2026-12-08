@@ -227,7 +227,14 @@ let totalQueries=8,done=0;
 function checkDone(){done++;if(done>=totalQueries)renderFromMapClean();}
 function renderFromMapClean(){let arr=Object.values(orderMap);
 /* ✅ FIX - OLD CODE SAVE - pehle filter nahi tha - ab RESTRO ONLY - SM hide */
-arr=arr.filter(o=>{let id=String(o.id||o.orderId||'').toUpperCase();return o.isLocal||id.startsWith('RESTRO');});
+
+
+arr=arr.filter(o=>{let id=String(o.id||o.orderId||'').toUpperCase(); return o.isLocal||id.startsWith('RESTRO');});
+arr=arr.filter(o=>{let m=String(o.mobile||o.loginMobile||o.customerMobile||'').slice(-10); return m===String(mobile).slice(-10);});
+
+
+
+                              
 arr.sort((a,b)=>{let ta=a.createdAt?.toMillis?.()||new Date(a.date||0).getTime()||0;let tb=b.createdAt?.toMillis?.()||new Date(b.date||0).getTime()||0;return tb-ta;});
 arr.forEach((o,i)=>{o._serial=arr.length-i;});
 allOrders=arr;window.allOrders=arr;window.orderMap=orderMap;showCustomerProfile();renderOrders(arr);
@@ -238,9 +245,11 @@ db.collection('orders').where('mobile','==',mobile).get().then(s=>{s.forEach(d=>
 db.collection('orders').where('loginMobile','==',mobile).get().then(s=>{s.forEach(d=>{orderMap[d.id]={...orderMap[d.id],id:d.id,...d.data()};});checkDone();}).catch(()=>{checkDone();});
 db.collection('restro_orders').where('mobile','==',mobile).get().then(s=>{s.forEach(d=>{orderMap[d.id]={...orderMap[d.id],id:d.id,...d.data()};});checkDone();}).catch(()=>{checkDone();});
 db.collection('restro_orders').where('loginMobile','==',mobile).get().then(s=>{s.forEach(d=>{orderMap[d.id]={...orderMap[d.id],id:d.id,...d.data()};});checkDone();}).catch(()=>{checkDone();});
-db.collection('restro_orders').where('customerMobile','==',mobile).get().then(s=>{s.forEach(d=>{orderMap[d.id]={...orderMap[d.id],id:d.id,...d.data()};});checkDone();}).catch(()=>{checkDone();});
-db.collection('orders').orderBy('date','desc').limit(60).get().then(s=>{s.forEach(d=>{let data=d.data();if(data.mobile===mobile||data.loginMobile===mobile||data.customerMobile===mobile||!data.mobile){if(!orderMap[d.id])orderMap[d.id]={id:d.id,...data};}});checkDone();}).catch(()=>{checkDone();});
+                           
 
+db.collection('restro_orders').where('customerMobile','==',mobile).get().then(s=>{s.forEach(d=>{orderMap[d.id]={...orderMap[d.id],id:d.id,...d.data()};});checkDone();}).catch(()=>{checkDone();});
+db.collection('orders').orderBy('date','desc').limit(60).get().then(s=>{s.forEach(d=>{let data=d.data();if(data.mobile===mobile||data.loginMobile===mobile||data.customerMobile===mobile){if(!orderMap[d.id])orderMap[d.id]={id:d.id,...data};}});checkDone();}).catch(()=>{checkDone();});
+                           
 db.collection('customers').doc(mobile).collection('orders').get().then(s=>{s.forEach(d=>{orderMap[d.id]={...orderMap[d.id],id:d.id,...d.data()};});checkDone();}).catch(()=>{checkDone();});
                            
 setTimeout(()=>{if(done<totalQueries){renderFromMapClean();}},5000);}
