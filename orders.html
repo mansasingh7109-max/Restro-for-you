@@ -108,6 +108,7 @@ body{background:var(--bg);padding-bottom:70px;overflow-x:hidden}
 <div class="bottom-nav"><a href="index.html" class="nav-item"><div>🏠</div><span>Home</span></a><a href="cart.html" class="nav-item"><div>🛒</div><span>Cart</span></a><a href="orders.html" class="nav-item active"><div>📦</div><span>Orders</span></a></div>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="order-sync.js"></script>  
  <script src="all-orders-save.js"></script> 
 <script>
 /* OLD CODE SAVE - purana generateInvoiceDirect SAFE - niche naya Restro format */
@@ -222,7 +223,7 @@ let lastId=localStorage.getItem('lastOrderId')||'';
 /* ✅ FIX - OLD CODE SAVE - pehle sirf (lastCart.length && lastId) tha - ab RESTRO check add - SM block */
 if(lastCart.length&&lastId&&String(lastId).toUpperCase().startsWith('RESTRO')){
 orderMap[lastId]={id:lastId,orderId:lastId,dateStr:new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),date:new Date().toISOString(),items:lastCart,cart:lastCart,total:lastCart.reduce((s,it)=>s+(parseFloat(it.price)||0)*(parseInt(it.qty)||1),0),grandTotal:lastCart.reduce((s,it)=>s+(parseFloat(it.price)||0)*(parseInt(it.qty)||1),0)+80,subtotal:lastCart.reduce((s,it)=>s+(parseFloat(it.price)||0)*(parseInt(it.qty)||1),0),mobile:mobile,loginMobile:mobile,customerMobile:mobile,address:localStorage.getItem('popup_fulladdr')||'',status:'Pending',isLocal:true,createdAt:firebase.firestore.Timestamp.now?firebase.firestore.Timestamp.now():{toMillis:()=>Date.now()},};}}catch(e){}
-let totalQueries=7,done=0;
+let totalQueries=8,done=0;
 function checkDone(){done++;if(done>=totalQueries)renderFromMapClean();}
 function renderFromMapClean(){let arr=Object.values(orderMap);
 /* ✅ FIX - OLD CODE SAVE - pehle filter nahi tha - ab RESTRO ONLY - SM hide */
@@ -239,6 +240,9 @@ db.collection('restro_orders').where('mobile','==',mobile).get().then(s=>{s.forE
 db.collection('restro_orders').where('loginMobile','==',mobile).get().then(s=>{s.forEach(d=>{orderMap[d.id]={...orderMap[d.id],id:d.id,...d.data()};});checkDone();}).catch(()=>{checkDone();});
 db.collection('restro_orders').where('customerMobile','==',mobile).get().then(s=>{s.forEach(d=>{orderMap[d.id]={...orderMap[d.id],id:d.id,...d.data()};});checkDone();}).catch(()=>{checkDone();});
 db.collection('orders').orderBy('date','desc').limit(60).get().then(s=>{s.forEach(d=>{let data=d.data();if(data.mobile===mobile||data.loginMobile===mobile||data.customerMobile===mobile||!data.mobile){if(!orderMap[d.id])orderMap[d.id]={id:d.id,...data};}});checkDone();}).catch(()=>{checkDone();});
+
+db.collection('customers').doc(mobile).collection('orders').get().then(s=>{s.forEach(d=>{orderMap[d.id]={...orderMap[d.id],id:d.id,...d.data()};});checkDone();}).catch(()=>{checkDone();});
+                           
 setTimeout(()=>{if(done<totalQueries){renderFromMapClean();}},5000);}
 function calculateTotal(o){let f=['total','totalAmount','grandTotal','orderTotal','amount'];for(let x of f){let v=parseFloat(o[x]||0);if(v>0)return v;}let items=o.items||o.cart||[];if(!Array.isArray(items))try{items=Object.values(items);}catch(e){items=[];}let sum=0;items.forEach(it=>sum+=(parseInt(it.qty||1)||1)*(parseFloat(it.price||0)||0));return sum;}
 function getShortStatus(s){s=(s||'Pending').toLowerCase();if(s.includes('cancel request'))return 'Cancel Requested';if(s.includes('cancel'))return 'Cancelled';if(s.includes('delivered'))return 'Delivered';if(s.includes('out for'))return 'Out for Delivery';if(s.includes('ship'))return 'Shipped';if(s.includes('confirm'))return 'Confirmed';return 'Pending';}
@@ -285,9 +289,10 @@ ${itemsHTML}
 <button type="button" class="btn-invoice" onclick="downloadInvoice('${order.id}')">📄 Download Invoice</button>
 <div id="cancelBox_${order.id}" class="cancel-box" style="display:none"><div style="font-weight:bold;color:#991b1b;text-align:center;font-size:13px">❌ Cancel Reason</div><textarea id="cancel_reason_${order.id}" class="cancel-input" placeholder="Cancel reason likho..."></textarea><button class="btn-cancel-confirm" onclick="confirmCancel('${order.id}')">❌ Confirm Cancel</button><button class="btn-whatsapp-cancel" onclick="whatsappCancel('${order.id}')">📲 WhatsApp Cancel + OTP Request</button></div>
 ${savedCancelOTPBox}
-<div id="cancelOtpBox_${order.id}" class="otp-cancel-box" style="display:${showCancelOtp}"><div style="font-weight:bold;color:#991b1b;text-align:center;font-size:13px">🔐 Cancel OTP</div><input id="cancel_otp_${order.id}" class="otp-input-cancel" placeholder="------" maxlength="6" value=""><button class="btn-save-cancel" onclick="saveCancelOTP('${order.id}')">💾 Save Cancel OTP</button></div>
+<div id="cancelOtpBox_${order.id}" class="otp-cancel-box" style="display:${showCancelOtp}"><div style="font-weight:bold;color:#991b1b;text-align:center;font-size:13px">🔐 Cancel OTP</div><input id="cancel_otp_${order.id}" class="otp-input-cancel" placeholder="------" maxlength="6" value=""><button class="btn-save-cancel" onclick="saveCustomerCancelOTP('${order.id}', document.getElementById('cancel_otp_${order.id}').value)">💾 Save Cancel OTP</button></div>
 ${savedOrderOTPBox}
-<div id="mainOtpBox_${order.id}" class="otp-box" style="display:${showMainOtp}"><div style="font-weight:bold;color:#065f46;text-align:center;font-size:12px">WhatsApp OTP</div><input id="order_otp_${order.id}" class="otp-input" placeholder="------" maxlength="6" value=""><button class="btn-verify" onclick="verifyOTP('${order.id}')">✅ Verify & Save OTP</button></div>
+<div id="mainOtpBox_${order.id}" class="otp-box" style="display:${showMainOtp}"><div style="font-weight:bold;color:#065f46;text-align:center;font-size:12px">WhatsApp OTP</div><input id="order_otp_${order.id}" class="otp-input" placeholder="------" maxlength="6" value=""><button class="btn-verify" 
+onclick="saveCustomerOTP('${order.id}', document.getElementById('order_otp_${order.id}').value)">✅ Verify & Save OTP</button></div>
 </div>`;}).join('');}
 function toggleAddr(id){let el=document.getElementById(id);if(el)el.style.display=el.style.display==='block'?'none':'block';}
 function showCancelBox(id){let el=document.getElementById('cancelBox_'+id);if(el)el.style.display=el.style.display==='none'?'block':'none';}
