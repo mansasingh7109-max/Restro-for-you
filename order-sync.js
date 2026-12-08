@@ -161,36 +161,116 @@
     return true;
   };
 
-  // Customer Cancel OTP - bhi check ke sath
+  
+
+  
+   // ============ ADMIN SIDE - Admin Cancel OTP Save ============
+  // Admin jab Cancel OTP save karega to ye chalega
+  window.adminSaveCancelOTP = async function(orderId, otp){
+    if(!orderId) return alert('Order ID nahi mila');
+    otp = String(otp || '').trim();
+    if(otp.length !== 6) return alert('6 digit Cancel OTP likho');
+    let order = {};
+    try{
+      if(window.allOrders) order = window.allOrders.find(o => (o.id===orderId || o.orderId===orderId)) || {};
+      if(!order.id && window.orderMap && window.orderMap[orderId]) order = window.orderMap[orderId];
+    }catch(e){}
+    let upd = {
+      orderId: orderId, id: orderId,
+      adminCancelOTP: otp,
+      cancelOTP: otp,
+      adminCancelOtpSaved: true,
+      adminCancelOtpSaveTime: nowStr(),
+      cancelOTPSavedByAdmin: true,
+      // Yahi line Admin + Customer dono ko dikhegi
+      adminCancelOtpStatus: 'Cancel Confirm by Restro',
+      customerMessage: '❌ Cancel Confirm by Restro - Admin ne Cancel OTP bheja hai, apna Cancel OTP dalo',
+      status: 'Cancel Confirm by Restro',
+      adminStatus: 'Cancel Confirm by Restro',
+      cancelRequest: true
+    };
+    await saveToAllPlaces(orderId, upd, order);
+    alert('✅ Admin Cancel OTP Saved - Cancel Confirm by Restro\nAb Customer ko bhi dikhega');
+    try{ if(window.renderTable) window.renderTable(); }catch(e){}
+    return true;
+  };
+
+  // Admin se Cancel OTP lao - check karne ke liye
+  async function getAdminCancelOTP(orderId){
+    let db = getDB();
+    if(!db) return '';
+    try{
+      let s1 = await db.collection('order_otps').doc(orderId).get();
+      if(s1.exists){
+        let d = s1.data();
+        if(d.adminCancelOTP) return String(d.adminCancelOTP).trim();
+        if(!d.cancelOTPSavedByCustomer && d.cancelOTP) return String(d.cancelOTP).trim();
+      }
+    }catch(e){}
+    try{
+      let s2 = await db.collection('orders').doc(orderId).get();
+      if(s2.exists){
+        let d = s2.data();
+        if(d.adminCancelOTP) return String(d.adminCancelOTP).trim();
+        if(!d.cancelOTPSavedByCustomer && d.cancelOTP) return String(d.cancelOTP).trim();
+      }
+    }catch(e){}
+    try{
+      let s3 = await db.collection('restro_orders').doc(orderId).get();
+      if(s3.exists){
+        let d = s3.data();
+        if(d.adminCancelOTP) return String(d.adminCancelOTP).trim();
+        if(!d.cancelOTPSavedByCustomer && d.cancelOTP) return String(d.cancelOTP).trim();
+      }
+    }catch(e){}
+    return '';
+  }
+
+  // ============ CUSTOMER SIDE - Cancel OTP SAVE - CHECK ke sath ============
   window.saveCustomerCancelOTP = async function(orderId, otp){
     if(!orderId) return alert('Order ID nahi mila');
     otp = String(otp || '').trim();
     if(otp.length !== 6) return alert('6 digit Cancel OTP likho');
-    let db = getDB();
-    let adminCancelOTP = '';
-    try{
-      let sc = await db.collection('order_otps').doc(orderId).get();
-      if(sc.exists) adminCancelOTP = sc.data().cancelOTP || sc.data().adminCancelOTP || '';
-    }catch(e){}
-    if(adminCancelOTP && otp !== String(adminCancelOTP).trim()){
-      alert('❌ Wrong Cancel OTP hai! Save nahi hua.');
+
+    // Admin wala Cancel OTP lao
+    let adminCancelOTP = await getAdminCancelOTP(orderId);
+
+    if(!adminCancelOTP){
+      return alert('❌ Admin ne abhi tak Cancel OTP bheja hi nahi hai\nPehle Admin se Cancel OTP mango, phir dalo. Save nahi hua.');
+    }
+
+    // Galat hai to SAVE MAT KARO
+    if(otp !== adminCancelOTP){
+      alert('❌ Wrong Cancel OTP hai! Save nahi hua.\nTumne dala: ' + otp + '\nSahi Cancel OTP WhatsApp pe Admin wala dalo.');
       return false;
     }
+
+    // Sahi hai to hi save karo
     let order = {};
     try{ order = (window.allOrders || []).find(o => (o.id===orderId || o.orderId===orderId)) || {}; }catch(e){}
     let upd = {
       orderId: orderId, id: orderId,
       cancelOTP: otp,
+      adminCancelOTP: adminCancelOTP,
       cancelOTPSavedByCustomer: true,
       cancelOTPSaveTime: nowStr(),
-      customerCancelOtpStatus: 'CANCEL OTP SAVED - VERIFIED'
+      cancelOtpMatched: true,
+      customerCancelOtpStatus: 'Cancel OTP Confirm by Customer',
+      // Yahi line Customer ke orders.html me dikhegi
+      customerMessage: '✅ Cancel OTP Confirm by Customer - Cancel OTP sahi hai, Order Cancel ho jayega',
+      status: 'Cancel OTP Confirm by Customer',
+      cancelConfirmedByCustomer: true
     };
     await saveToAllPlaces(orderId, upd, order);
-    alert('✅ WhatsApp Cancel OTP Saved');
+    alert('✅ Sahi Cancel OTP hai - Cancel OTP Confirm by Customer\nAb Admin ko bhi dikhega');
     try{ if(window.loadOrdersClean) window.loadOrdersClean(); }catch(e){}
     return true;
-  };
+  }; 
+    
 
+  
+
+  
   // ============ 2. ADMIN SIDE - Status Update ============
   window.adminUpdateOrder = async function(orderId, newStatus, extraNote){
     if(!orderId) return alert('Order ID nahi mila');
