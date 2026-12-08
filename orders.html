@@ -261,7 +261,7 @@ if(!orders||orders.length===0){document.getElementById('ordersList').innerHTML=`
   let nowD = Date.now();
 let presentOrders = orders.filter(o=>{ let t=o.createdAt?.toMillis?.()||new Date(o.date||0).getTime()||0; return (nowD-t)<3*24*60*60*1000; });
 let pastOrders = orders.filter(o=>{ let t=o.createdAt?.toMillis?.()||new Date(o.date||0).getTime()||0; return (nowD-t)>=3*24*60*60*1000; });
-document.getElementById('ordersList').innerHTML = `<div style="background:#10b981;color:#fff;padding:8px;border-radius:8px;font-weight:bold;text-align:center">🟢 PRESENT - ${presentOrders.length} Orders</div>` + orders.map((order)=>{
+document.getElementById('ordersList').innerHTML = `<div style="background:#25D366;color:#fff;padding:8px;border-radius:8px;font-weight:bold;text-align:center;font-size:12px;margin-bottom:8px">📲 OTP Sent on WhatsApp by Restro Team</div><div style="background:#10b981;color:#fff;padding:8px;border-radius:8px;font-weight:bold;text-align:center">🟢 PRESENT - ${presentOrders.length} Orders</div>` + orders.map((order)=>{
 
 let serial=order._serial||1;
 let d=order.createdAt?.toDate?.()||new Date(order.date||Date.now());
@@ -298,18 +298,17 @@ let customerOtpBox='';
 if(order.adminOTP || order.adminOtpSaved || order.adminOtpStatus){
   
   
-  restroOtpBox=`<div style="background:#fff7ed;border:2px solid #ff6a00;border-radius:10px;padding:8px;margin:8px auto;max-width:360px;text-align:center;font-weight:bold;color:#9a3412;font-size:12px">✅ OTP Added by Restro<br><span style="font-size:13px">OTP: ${order.adminOTP||order.otp||''}</span><br><span style="font-size:11px;font-weight:normal">Aapne OTP bheja hai - Customer ke OTP ka wait karo</span></div>`;
-}
-
-if(order.otpSavedByCustomer===true){
-  customerOtpBox=`<div style="background:#d1fae5;border:2px solid #10b981;border-radius:10px;padding:10px;margin:10px auto;max-width:360px;text-align:center;font-weight:bold;color:#065f46;font-size:12px;line-height:1.6">✅ OTP Saved by Customer<br><span style="font-size:12px">Saved by User: ${custName}</span><br><span style="font-size:13px">OTP: ${order.customerOTP||order.otp||''}</span><br><span style="font-size:11px;font-weight:normal">Order Confirmed by Customer - Matched Ho Gaya</span></div>`;
-  savedOrderOTPBox = customerOtpBox;
-} else if(hasOrderOTP){
-
+ restroOtpBox=`<div style="background:#fff7ed;border:1.5px solid #ff6a00;border-radius:8px;padding:6px;margin:6px auto;max-width:360px;text-align:center;font-weight:bold;color:#9a3412;font-size:11px">✅ OTP Sent by Restro for you</div>`; 
 
 
   
-  savedOrderOTPBox=`<div class="saved-otp-box">✅ WhatsApp Order OTP Saved</div>`;
+}
+
+if(order.otpSavedByCustomer===true){
+customerOtpBox=`<div style="background:#d1fae5;border:1.5px solid #10b981;border-radius:8px;padding:6px;margin:6px auto;max-width:360px;text-align:center;font-weight:bold;color:#065f46;font-size:11px">✅ Added OTP by User - Confirmed Order</div>`;  
+
+  
+  savedOrderOTPBox = customerOtpBox;
 }
   
 let savedCancelOTPBox='';
