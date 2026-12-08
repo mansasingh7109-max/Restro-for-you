@@ -1,7 +1,8 @@
 <!DOCTYPE html><html><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tracking - SANTRA - V23 Undefined Fix</title>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="tracking-status-fix.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <style>
@@ -46,14 +47,7 @@ db.collection('orders').doc(oid).onSnapshot((doc)=>{
 if(!doc.exists){document.getElementById('root').innerHTML='<div class="card">Order nahi mila: '+oid+'</div>';return;}
 let o=doc.data();o.id=doc.id;
 
-let s=(o.status||'').toLowerCase();let idx=0;
-if(s.includes('pending')) idx=0; 
-if(s.includes('confirm') || s.includes('otp saved')) idx=1; 
-if(s.includes('pack')) idx=2; 
-if(s.includes('shipping')&&!s.includes('shipped')) idx=2;
-if(s.includes('shipped')) idx=3; 
-if(s.includes('out for')) idx=4; 
-if(s.includes('delivered')&&!s.includes('out')) idx=5;
+let _f=window.fixTrackingStatus(o.status);let idx=_f.idx;let special=_f.special;let s=(o.status||'').toLowerCase();
 
 let safe = (v, fallback='Team will update shortly') => { if(v===undefined||v===null||v==''||v=='--'|| (typeof v==='string'&&v.includes('undefined'))) return fallback; return v; };
 
@@ -65,6 +59,8 @@ let steps=[
 {title:'Order Delivered',desc: o.deliveredDate ? `${safe(o.deliveredDate)}` : `Will update after delivery`},
 ];
 
+if(special){ html = window.getTrackingSpecialBanner(o.status) + (typeof html!=='undefined'?html:''); }
+  
 let html=`<div class="card"><b>Order: ${o.id}</b> | SANTRAJET MALL | ${o.customerName||''}</div><div class="card" style="background:#111;color:#fff;font-weight:800;text-align:center">FOLLOW YOUR ORDER - LIVE PRESENT</div>`;
 
 steps.forEach((st,i)=>{
