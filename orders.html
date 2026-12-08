@@ -258,7 +258,11 @@ function getShortStatus(s){s=(s||'Pending').toLowerCase();if(s.includes('cancel 
 function getPaymentMethod(o){let p=(o.paymentMethod||o.paymentMode||'Cash on Delivery');if(p.toLowerCase().includes('online'))return 'Online Payment';return 'Cash on Delivery';}
 function renderOrders(orders){
 if(!orders||orders.length===0){document.getElementById('ordersList').innerHTML=`<div style="text-align:center;padding:30px;background:#fff;border-radius:12px">📦 No Orders Found<br><button onclick="location.href='index.html'" style="padding:10px 20px;background:#ff6a00;color:#fff;border:none;border-radius:8px;margin-top:10px;cursor:pointer">🏠 Go to Menu</button></div>`;return;}
-document.getElementById('ordersList').innerHTML=orders.map((order)=>{
+  let nowD = Date.now();
+let presentOrders = orders.filter(o=>{ let t=o.createdAt?.toMillis?.()||new Date(o.date||0).getTime()||0; return (nowD-t)<3*24*60*60*1000; });
+let pastOrders = orders.filter(o=>{ let t=o.createdAt?.toMillis?.()||new Date(o.date||0).getTime()||0; return (nowD-t)>=3*24*60*60*1000; });
+document.getElementById('ordersList').innerHTML = `<div style="background:#10b981;color:#fff;padding:8px;border-radius:8px;font-weight:bold;text-align:center">🟢 PRESENT - ${presentOrders.length} Orders</div>` + orders.map((order)=>{
+
 let serial=order._serial||1;
 let d=order.createdAt?.toDate?.()||new Date(order.date||Date.now());
 let dateStr=d.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
@@ -279,7 +283,10 @@ let shortId=String(order.id).slice(-6).toUpperCase();
 let isCancelRequested=status==='Cancel Requested'||order.cancelRequest;
 let hasOrderOTP=!!(order.otp||order.customerOTP);let hasCancelOTP=!!(order.cancelOTP);
 let showCancelOtp=(isCancelRequested&&!hasCancelOTP)?'block':'none';
-let showMainOtp=(status==='Pending'&&!hasOrderOTP&&!isCancelRequested)?'block':'none';
+  
+let showMainOtp=(status==='Pending'&&!order.otpSavedByCustomer&&!isCancelRequested)?'block':'none';
+
+  
 // ✅ NEW - Pehle orders.html sahi - Restro + Customer dono ka naam ke sath
 let custName = order.customerName || order.name || localStorage.getItem('popup_name') || 'Customer';
 
@@ -291,17 +298,17 @@ let customerOtpBox='';
 if(order.adminOTP || order.adminOtpSaved || order.adminOtpStatus){
   
   
-  restroOtpBox=`<div style="text-align:center;font-weight:bold;color:#9a3412;font-size:12px">✅ OTP Added by Restro</div>`;
-  
+  restroOtpBox=`<div style="background:#fff7ed;border:2px solid #ff6a00;border-radius:10px;padding:8px;margin:8px auto;max-width:360px;text-align:center;font-weight:bold;color:#9a3412;font-size:12px">✅ OTP Added by Restro<br><span style="font-size:13px">OTP: ${order.adminOTP||order.otp||''}</span><br><span style="font-size:11px;font-weight:normal">Aapne OTP bheja hai - Customer ke OTP ka wait karo</span></div>`;
 }
 
-// 2. Customer ne OTP save kiya - User wala - Naam ke sath
-if(order.otpSavedByCustomer || order.customerOTP){
-  
- customerOtpBox=`<div style="text-align:center;font-weight:bold;color:#065f46;font-size:12px">✅ OTP Saved by Customer - Order Confirmed by Customer</div>`;
-savedOrderOTPBox = customerOtpBox; 
-  
+if(order.otpSavedByCustomer===true){
+  customerOtpBox=`<div style="background:#d1fae5;border:2px solid #10b981;border-radius:10px;padding:10px;margin:10px auto;max-width:360px;text-align:center;font-weight:bold;color:#065f46;font-size:12px;line-height:1.6">✅ OTP Saved by Customer<br><span style="font-size:12px">Saved by User: ${custName}</span><br><span style="font-size:13px">OTP: ${order.customerOTP||order.otp||''}</span><br><span style="font-size:11px;font-weight:normal">Order Confirmed by Customer - Matched Ho Gaya</span></div>`;
+  savedOrderOTPBox = customerOtpBox;
 } else if(hasOrderOTP){
+
+
+
+  
   savedOrderOTPBox=`<div class="saved-otp-box">✅ WhatsApp Order OTP Saved</div>`;
 }
   
@@ -354,7 +361,21 @@ document.getElementById('cancelOtpBox_'+id).style.display='block';
 let mainOtp=document.getElementById('mainOtpBox_'+id);if(mainOtp)mainOtp.style.display='none';
 db.collection('orders').doc(id).update({cancelRequest:true,cancelReason:reason,status:'Cancel Requested'}).catch(()=>{});
 db.collection('restro_orders').doc(id).update({cancelRequest:true,cancelReason:reason,status:'Cancel Requested'}).catch(()=>{});}
-function verifyOTP(id){let otp=document.getElementById('order_otp_'+id).value.trim();
+
+  
+ // ✅ ALIAS - Button wale naam = purane function
+function saveCustomerOTP(id, otpVal){
+  let v = (otpVal||'').toString().trim();
+  if(v) document.getElementById('order_otp_'+id).value = v;
+  return verifyOTP(id);
+}
+function saveCustomerCancelOTP(id, otpVal){
+  let v = (otpVal||'').toString().trim();
+  if(v) document.getElementById('cancel_otp_'+id).value = v;
+  return saveCancelOTP(id);
+} 
+  
+  function verifyOTP(id){let otp=document.getElementById('order_otp_'+id).value.trim();
 if(otp.length!=6)return alert('6 digit OTP likho');
 let order=allOrders.find(o=>o.id===id)||{};
 let login=order.loginMobile||order.customerMobile||order.mobile||currentCustomerMobile||'';
