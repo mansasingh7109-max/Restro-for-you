@@ -280,41 +280,35 @@ let customerOtpBox='';
 
 // 1. Restro ne OTP bheja - Admin / Restro wala
 if(order.adminOTP || order.adminOtpSaved || order.adminOtpStatus){
-  restroOtpBox=`<div style="background:#fff7ed;border:2px solid #ff6a00;border-radius:10px;padding:10px;margin:10px auto;max-width:380px;text-align:center;font-weight:bold;color:#9a3412;font-size:12px;line-height:1.6">
-  ✅ OTP Added by Restro<br>
-  <span style="font-size:13px">OTP: ${order.adminOTP||order.otp||''}</span><br>
-  <span style="font-size:11px;font-weight:normal">Restro ne OTP bheja hai - Apna OTP dalo</span>
-  </div>`;
+  
+  
+  restroOtpBox=`<div style="text-align:center;font-weight:bold;color:#9a3412;font-size:12px">✅ OTP Added by Restro</div>`;
+  
 }
 
 // 2. Customer ne OTP save kiya - User wala - Naam ke sath
 if(order.otpSavedByCustomer || order.customerOTP){
-  customerOtpBox=`<div style="background:#d1fae5;border:2px solid #10b981;border-radius:10px;padding:10px;margin:10px auto;max-width:380px;text-align:center;font-weight:bold;color:#065f46;font-size:12px;line-height:1.6">
-  ✅ OTP Added by Customer<br>
-  <span style="font-size:12px">Saved by User: ${custName}</span><br>
-  <span style="font-size:13px">OTP: ${order.customerOTP||order.otp||''}</span><br>
-  <span style="font-size:11px;font-weight:normal">OTP Saved - Order OTP Confirm by Customer - Matched Ho Gaya<br>Saved OTP Order Confirmed - Apko jald update denge</span>
-  </div>`;
-  savedOrderOTPBox = customerOtpBox;
+  
+ customerOtpBox=`<div style="text-align:center;font-weight:bold;color:#065f46;font-size:12px">✅ OTP Saved by Customer - Order Confirmed by Customer</div>`;
+savedOrderOTPBox = customerOtpBox; 
+  
 } else if(hasOrderOTP){
   savedOrderOTPBox=`<div class="saved-otp-box">✅ WhatsApp Order OTP Saved</div>`;
 }
   
 let savedCancelOTPBox='';
 if(order.cancelOTPSavedByCustomer || order.cancelOTP){
-  savedCancelOTPBox=`<div style="background:#fee2e2;border:2px solid #ef4444;border-radius:10px;padding:10px;margin:10px auto;max-width:380px;text-align:center;font-weight:bold;color:#991b1b;font-size:12px;line-height:1.6">
-  ✅ Cancel OTP Added by Customer<br>
-  <span style="font-size:12px">Saved by User: ${custName}</span><br>
-  <span style="font-size:13px">Cancel OTP: ${order.cancelOTP||''}</span><br>
-  <span style="font-size:11px;font-weight:normal">Cancel OTP Confirm by Customer - Matched Ho Gaya</span>
-  </div>`;
+  savedCancelOTPBox=`<div style="text-align:center;font-weight:bold;color:#991b1b;font-size:12px">✅ Cancel OTP Saved by Customer</div>`;
+  
 }
 if(order.adminCancelOTP || order.adminCancelOtpStatus){
-  savedCancelOTPBox = `<div style="background:#fff7ed;border:2px solid #ff6a00;border-radius:10px;padding:10px;margin:10px auto;max-width:380px;text-align:center;font-weight:bold;color:#9a3412;font-size:12px">✅ Cancel OTP Added by Restro<br>Cancel OTP: ${order.adminCancelOTP||order.cancelOTP||''}</div>` + savedCancelOTPBox;
+  savedCancelOTPBox = `<div style="text-align:center;font-weight:bold;color:#9a3412;font-size:12px">✅ Cancel OTP Added by Restro</div>` + savedCancelOTPBox;
 }
+  
   
 let topLine=`ID: <b>${order.id}</b> | ${dateStr} | 📱 <b>${loginMob}</b> ${order.isLocal?'<span style="background:#10b981;color:#fff;padding:2px 6px;border-radius:10px;font-size:9px">NEW</span>':''}`;
 return `<div class="order-card">
+  
 <div class="order-header">
 <div class="order-header-top"><div style="display:flex;gap:6px;align-items:center"><span class="serial-badge">#${serial}</span><div class="order-id-badge">Order #${shortId}</div></div>
 <div class="status-wrap"><span class="status-badge ${statusClass}">${status}</span><span class="payment-badge payment-cod">${isOnline?'💳 Online':'💵 COD'}</span><button class="btn-cancel-top" onclick="showCancelBox('${order.id}')">❌ Cancel</button></div></div>
