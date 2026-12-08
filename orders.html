@@ -218,13 +218,12 @@ if(autoFull)return `${autoFull}${autoCity?', '+autoCity:''}${autoPin?' - '+autoP
 return `Address not added`;}
 function loadOrdersClean(){let mobile=currentCustomerMobile||'';
 document.getElementById('statusBar').innerHTML=`Loading orders for ${mobile}...`;orderMap={};
-try{let lastCart=JSON.parse(localStorage.getItem('lastOrderCartBackup')||'[]');
-let lastId=localStorage.getItem('lastOrderId')||'';
-/* ✅ FIX - OLD CODE SAVE - pehle sirf (lastCart.length && lastId) tha - ab RESTRO check add - SM block */
-if(lastCart.length&&lastId&&String(lastId).toUpperCase().startsWith('RESTRO')){
-orderMap[lastId]={id:lastId,orderId:lastId,dateStr:new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),date:new Date().toISOString(),items:lastCart,cart:lastCart,total:lastCart.reduce((s,it)=>s+(parseFloat(it.price)||0)*(parseInt(it.qty)||1),0),grandTotal:lastCart.reduce((s,it)=>s+(parseFloat(it.price)||0)*(parseInt(it.qty)||1),0)+80,subtotal:lastCart.reduce((s,it)=>s+(parseFloat(it.price)||0)*(parseInt(it.qty)||1),0),mobile:mobile,loginMobile:mobile,customerMobile:mobile,address:localStorage.getItem('popup_fulladdr')||'',status:'Pending',isLocal:true,createdAt:firebase.firestore.Timestamp.now?firebase.firestore.Timestamp.now():{toMillis:()=>Date.now()},};}}catch(e){}
+
+
+                           
 let totalQueries=8,done=0;
 function checkDone(){done++;if(done>=totalQueries)renderFromMapClean();}
+                           
 function renderFromMapClean(){let arr=Object.values(orderMap);
 /* ✅ FIX - OLD CODE SAVE - pehle filter nahi tha - ab RESTRO ONLY - SM hide */
 
@@ -250,18 +249,47 @@ db.collection('restro_orders').where('loginMobile','==',mobile).get().then(s=>{s
 db.collection('restro_orders').where('customerMobile','==',mobile).get().then(s=>{s.forEach(d=>{orderMap[d.id]={...orderMap[d.id],id:d.id,...d.data()};});checkDone();}).catch(()=>{checkDone();});
 db.collection('orders').orderBy('date','desc').limit(60).get().then(s=>{s.forEach(d=>{let data=d.data();if(data.mobile===mobile||data.loginMobile===mobile||data.customerMobile===mobile){if(!orderMap[d.id])orderMap[d.id]={id:d.id,...data};}});checkDone();}).catch(()=>{checkDone();});
                            
-db.collection('customers').doc(mobile).collection('orders').get().then(s=>{s.forEach(d=>{orderMap[d.id]={...orderMap[d.id],id:d.id,...d.data()};});checkDone();}).catch(()=>{checkDone();});
+
+  
+  
+  db.collection('customers').doc(String(mobile).slice(-10)).collection('orders').get().then(s=>{s.forEach(d=>{orderMap[d.id]={...orderMap[d.id],id:d.id,...d.data()};});checkDone();}).catch(()=>{checkDone();});
                            
 setTimeout(()=>{if(done<totalQueries){renderFromMapClean();}},5000);}
 function calculateTotal(o){let f=['total','totalAmount','grandTotal','orderTotal','amount'];for(let x of f){let v=parseFloat(o[x]||0);if(v>0)return v;}let items=o.items||o.cart||[];if(!Array.isArray(items))try{items=Object.values(items);}catch(e){items=[];}let sum=0;items.forEach(it=>sum+=(parseInt(it.qty||1)||1)*(parseFloat(it.price||0)||0));return sum;}
+/* OLD CODE BACKUP - pehle wala, sabko Pending bana deta tha:
 function getShortStatus(s){s=(s||'Pending').toLowerCase();if(s.includes('cancel request'))return 'Cancel Requested';if(s.includes('cancel'))return 'Cancelled';if(s.includes('delivered'))return 'Delivered';if(s.includes('out for'))return 'Out for Delivery';if(s.includes('ship'))return 'Shipped';if(s.includes('confirm'))return 'Confirmed';return 'Pending';}
+*/
+function getShortStatus(s){
+  s=(s||'Pending').trim();
+  var l=s.toLowerCase();
+  if(l.includes('cancel request')) return 'Cancel Requested';
+  if(l.includes('cancel')) return 'Cancelled';
+  if(l.includes('order confirmed')||l==='confirmed') return 'Order Confirmed';
+  if(l.includes('packing')) return 'Packing';
+  if(l.includes('packed')) return 'Packed';
+  if(l.includes('out of')||l.includes('out for')) return 'Out of delivery';
+  if(l.includes('shipping')) return 'Shipping';
+  if(l.includes('shipped')) return 'Shipped';
+  if(l.includes('delivered')) return 'Delivered';
+  if(l.includes('return')) return 'Return';
+  if(l.includes('refund')) return 'Refund';
+  if(l.includes('exchange')) return 'Exchange';
+  if(l.includes('delay')) return 'Delay';
+  if(l.includes('soon')) return 'Soon reach';
+  if(l.includes('confirm')) return 'Order Confirmed';
+  return 'Pending';
+}
+  
 function getPaymentMethod(o){let p=(o.paymentMethod||o.paymentMode||'Cash on Delivery');if(p.toLowerCase().includes('online'))return 'Online Payment';return 'Cash on Delivery';}
 function renderOrders(orders){
 if(!orders||orders.length===0){document.getElementById('ordersList').innerHTML=`<div style="text-align:center;padding:30px;background:#fff;border-radius:12px">📦 No Orders Found<br><button onclick="location.href='index.html'" style="padding:10px 20px;background:#ff6a00;color:#fff;border:none;border-radius:8px;margin-top:10px;cursor:pointer">🏠 Go to Menu</button></div>`;return;}
   let nowD = Date.now();
-let presentOrders = orders.filter(o=>{ let t=o.createdAt?.toMillis?.()||new Date(o.date||0).getTime()||0; return (nowD-t)<3*24*60*60*1000; });
+let futureOrders = orders.filter(o=>{ let t=o.createdAt?.toMillis?.()||new Date(o.date||0).getTime()||0; return t>nowD; });  
+let presentOrders = orders.filter(o=>{ let t=o.createdAt?.toMillis?.()||new Date(o.date||0).getTime()||0;return t<=nowD && (nowD-t)<3*24*60*60*1000; });
 let pastOrders = orders.filter(o=>{ let t=o.createdAt?.toMillis?.()||new Date(o.date||0).getTime()||0; return (nowD-t)>=3*24*60*60*1000; });
-document.getElementById('ordersList').innerHTML = `<div style="background:#25D366;color:#fff;padding:8px;border-radius:8px;font-weight:bold;text-align:center;font-size:12px;margin-bottom:8px">📲 OTP Sent on WhatsApp by Restro Team</div><div style="background:#10b981;color:#fff;padding:8px;border-radius:8px;font-weight:bold;text-align:center">🟢 PRESENT - ${presentOrders.length} Orders</div>` + orders.map((order)=>{
+document.getElementById('ordersList').innerHTML = `<div style="background:#25D366;color:#fff;padding:8px;border-radius:8px;font-weight:bold;text-align:center;font-size:12px;margin-bottom:8px">📲 OTP Sent on WhatsApp by Restro Team</div>`
+  
++ [...presentOrders,...futureOrders,...pastOrders].map((order)=>{
 
 let serial=order._serial||1;
 let d=order.createdAt?.toDate?.()||new Date(order.date||Date.now());
@@ -278,8 +306,9 @@ let itemsHTML=items.map(it=>{let q=parseInt(it.qty||1)||1,p=parseFloat(it.price|
 let img=getProductImage(it);
 return `<div class="item-row"><div class="item-img-wrap"><img src="${img}" onerror="this.src='https://via.placeholder.com/100'"></div><div style="flex:1"><h4 style="font-size:13px">${nameP}</h4><p style="font-size:11px;color:#666">Qty: ${q} | ₹${p} = ₹${q*p} | Size: ${it.size||'M'}</p></div></div>`;}).join('');
 let status=getShortStatus(order.status);
-let statusClass=status==='Confirmed'?'status-confirmed':status==='Cancelled'?'status-cancelled':status==='Cancel Requested'?'status-cancel-req':'status-pending';
-let shortId=String(order.id).slice(-6).toUpperCase();
+let statusClass=(status==='Cancelled'||status==='Cancel Requested')?'status-cancelled':(status==='Delivered')?'status-confirmed':(status==='Pending')?'status-pending':'status-confirmed';
+  
+  let shortId=String(order.id).slice(-6).toUpperCase();
 let isCancelRequested=status==='Cancel Requested'||order.cancelRequest;
 let hasOrderOTP=!!(order.otp||order.customerOTP);let hasCancelOTP=!!(order.cancelOTP);
 let showCancelOtp=(isCancelRequested&&!hasCancelOTP)?'block':'none';
@@ -322,7 +351,14 @@ if(order.adminCancelOTP || order.adminCancelOtpStatus){
   
   
 let topLine=`ID: <b>${order.id}</b> | ${dateStr} | 📱 <b>${loginMob}</b> ${order.isLocal?'<span style="background:#10b981;color:#fff;padding:2px 6px;border-radius:10px;font-size:9px">NEW</span>':''}`;
-return `<div class="order-card">
+
+
+let secHead='';
+if(order===presentOrders[0]) secHead=`<div style="background:#10b981;color:#fff;padding:8px;border-radius:8px;font-weight:bold;text-align:center;margin-top:10px">🟢 PRESENT - ${presentOrders.length} Orders</div>`;
+else if(order===futureOrders[0]) secHead=`<div style="background:#0ea5e9;color:#fff;padding:8px;border-radius:8px;font-weight:bold;text-align:center;margin-top:10px">🔵 FUTURE - ${futureOrders.length} Orders</div>`;
+else if(order===pastOrders[0]) secHead=`<div style="background:#64748b;color:#fff;padding:8px;border-radius:8px;font-weight:bold;text-align:center;margin-top:10px">⚫ PAST - ${pastOrders.length} Orders</div>`;
+
+ return secHead+`<div class="order-card">
   
 <div class="order-header">
 <div class="order-header-top"><div style="display:flex;gap:6px;align-items:center"><span class="serial-badge">#${serial}</span><div class="order-id-badge">Order #${shortId}</div></div>
@@ -341,7 +377,7 @@ ${itemsHTML}
 <div id="cancelBox_${order.id}" class="cancel-box" style="display:none"><div style="font-weight:bold;color:#991b1b;text-align:center;font-size:13px">❌ Cancel Reason</div><textarea id="cancel_reason_${order.id}" class="cancel-input" placeholder="Cancel reason likho..."></textarea><button class="btn-cancel-confirm" onclick="confirmCancel('${order.id}')">❌ Confirm Cancel</button><button class="btn-whatsapp-cancel" onclick="whatsappCancel('${order.id}')">📲 WhatsApp Cancel + OTP Request</button></div>
 ${savedCancelOTPBox}
 <div id="cancelOtpBox_${order.id}" class="otp-cancel-box" style="display:${showCancelOtp}"><div style="font-weight:bold;color:#991b1b;text-align:center;font-size:13px">🔐 Cancel OTP</div><input id="cancel_otp_${order.id}" class="otp-input-cancel" placeholder="------" maxlength="6" value=""><button class="btn-save-cancel" onclick="saveCustomerCancelOTP('${order.id}', document.getElementById('cancel_otp_${order.id}').value)">💾 Save Cancel OTP</button></div>
-${savedOrderOTPBox}
+
 <div id="mainOtpBox_${order.id}" class="otp-box" style="display:${showMainOtp}"><div style="font-weight:bold;color:#065f46;text-align:center;font-size:12px">WhatsApp OTP</div><input id="order_otp_${order.id}" class="otp-input" placeholder="------" maxlength="6" value=""><button class="btn-verify" 
 onclick="saveCustomerOTP('${order.id}', document.getElementById('order_otp_${order.id}').value)">✅ Verify & Save OTP</button></div>
 </div>`;}).join('');}
