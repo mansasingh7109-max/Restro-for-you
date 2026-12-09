@@ -22,12 +22,26 @@ body{font-family:Arial;background:#f1f3f6;padding:8px}
 .present-card{border:2px solid #10b981 !important; background:#f0fdf4 !important; transform:scale(1.02); box-shadow:0 4px 12px rgba(16,185,129,.2) !important;}
 .present-text{color:#10b981 !important; font-size:15px !important; font-weight:800 !important;}
 .moving-smile{font-size:22px; animation:bounce 1s infinite; display:inline-block; margin-left:6px;}
+@keyframes truckRun{0%{left:0}50%{left:calc(100% - 40px)}100%{left:0}}
+@keyframes popIn{0%{transform:scale(0.9);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes blinkBtn{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.just-updated{animation:popIn .6s ease, bounce 1s infinite !important;}
+.truck-road{position:relative;height:34px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin:8px 0}
+.truck-run{position:absolute;top:2px;font-size:24px;animation:truckRun 3s infinite linear}
+.st-btn{padding:7px 10px;border-radius:20px;border:1.5px solid #ddd;background:#f3f4f6;font-size:11px;font-weight:bold;margin:3px 2px;display:inline-block}
+.st-btn.on{background:#10b981;color:#fff;border-color:#10b981;animation:blinkBtn 1s infinite}
+.st-btn.ret.on{background:#f59e0b}
+.st-btn.ref.on{background:#0ea5e9}
+.st-btn.exc.on{background:#7c3aed}
+.rre-motion{animation:bounce 1s infinite !important; display:inline-block;}
+.rre-soft{animation:bounce 1.6s infinite !important; display:inline-block; opacity:0.9;}
 </style>
 </head><body>
 <div id="root"><div class="card" style="text-align:center">Loading Tracking - V23...</div></div>
 <script>
 function getDB(){try{if(window.db&&window.db.collection)return window.db;if(!firebase.apps.length){let c=window.firebaseConfig||window.SANTRA_CONFIG||{apiKey:"AIzaSyApXIGoX071cYEvGbfhBF69DB9Kv5YlSMA",authDomain:"santramarketshoppingmall.firebaseapp.com",projectId:"santramarketshoppingmall"};firebase.initializeApp(c);}return firebase.firestore();}catch(e){return firebase.firestore();}}
 var db=getDB();
+var lastStatus='';
 async function load(){
 let p=new URLSearchParams(location.search);
 let oid=p.get('orderId')||p.get('id')||'';
@@ -35,30 +49,91 @@ if(!oid){document.getElementById('root').innerHTML='<div class="card">Order ID n
 db.collection('orders').doc(oid).onSnapshot((doc)=>{
 if(!doc.exists){document.getElementById('root').innerHTML='<div class="card">Order nahi mila: '+oid+'</div>';return;}
 let o=doc.data();o.id=doc.id;
-/* OLD CODE BACKUP - pehle wala, Out of delivery / Return / Refund pakadta nahi tha:
+/* ================= OLD CODE - 1 - PEHLE WALA STATUS LOGIC - DELETE MAT KARNA =================
 let s=(o.status||'').toLowerCase();let idx=0;
 if(s.includes('pending')) idx=0;
-if(s.includes('confirm') || s.includes('otp saved')) idx=1;
+if(s.includes('confirm')) idx=1;
 if(s.includes('pack')) idx=2;
-if(s.includes('shipping')&&!s.includes('shipped')) idx=2;
+if(s.includes('shipping')) idx=2;
 if(s.includes('shipped')) idx=3;
 if(s.includes('out for')) idx=4;
-if(s.includes('delivered')&&!s.includes('out')) idx=5;
-OLD BANNER LINE - ye galat thi, html banne se pehle thi isliye Loading atka tha:
-if(special){ html = window.getTrackingSpecialBanner(o.status) + (typeof html!=='undefined'?html:''); }
-*/
+if(s.includes('delivered')) idx=5;
+================= OLD CODE - 1 END ================= */
 let _f=(window.fixTrackingStatus?window.fixTrackingStatus(o.status):{idx:0,special:''});let idx=_f.idx;let special=_f.special;let s=(o.status||'').toLowerCase();
+var isNew = true;
+lastStatus=o.status;
 let safe = (v, fallback='Team will update shortly') => { if(v===undefined||v===null||v==''||v=='--'|| (typeof v==='string'&&v.includes('undefined'))) return fallback; return v; };
 let steps=[
-{title:'Order Confirmed',desc:`Tracking Location: ${safe(o.currentTrackingLocation||o.trackingLocation,'Santrajet Warehouse')}<br>Status: Confirmed | Courier: ${safe(o.courierName,'Delhivery / Ekart')}<br>AWB: ${safe(o.trackingNumber,'Team will update shortly')}<br>Date: ${safe(o.dateTimeHamesha,'')}`},
+{title:'Order Confirmed',desc:`Tracking Location: ${safe(o.currentTrackingLocation||o.trackingLocation,'Santrajet Warehouse')}<br>Status: Confirmed | Courier: ${safe(o.courierName,' Delhivery / Ekart')}<br>AWB: ${safe(o.trackingNumber,'Team will update shortly')}<br>Date: ${safe(o.dateTimeHamesha,'')}`},
 {title:'Order Packed',desc: o.packedDate ? `${safe(o.packedDate)}<br>Location: ${safe(o.currentTrackingLocation)}` : `Team will update after packing`},
 {title:'Package Shipped',desc: o.shippedDate ? `${safe(o.shippedDate)}<br>Courier: ${safe(o.courierName)} | AWB: ${safe(o.trackingNumber)}` : `Team will update after shipping`},
 {title:'Out For Delivery',desc: o.outForDeliveryDate ? `${safe(o.outForDeliveryDate)}<br>City: ${safe(o.trackingCity)}` : `Team will update - Out for delivery soon`},
 {title:'Order Delivered',desc: o.deliveredDate ? `${safe(o.deliveredDate)}` : `Will update after delivery`},
 ];
 let html=`<div class="card"><b>Order: ${o.id}</b> | SANTRAJET MALL | ${o.customerName||''}</div><div class="card" style="background:#111;color:#fff;font-weight:800;text-align:center">FOLLOW YOUR ORDER - LIVE PRESENT</div>`;
-// ✅ NEW - Banner ab html banne ke BAAD jod rahe hain, isliye Loading nahi atkega
-if(special && window.getTrackingSpecialBanner){ html = window.getTrackingSpecialBanner(o.status) + html; }
+// ================= OLD CODE - 2 - 12 BUTTON WALA - DELETE MAT KARNA =================
+/*
+var allSt=['Order Confirmed','Packing','Packed','Shipped','Shipping','Out of delivery','Delivered','Return','Refund','Exchange','Delay','Soon reach'];
+var btns='';
+allSt.forEach(function(b){
+  var on = (o.status||'').toLowerCase()===b.toLowerCase() ? ' on' : '';
+  btns+='<span class="st-btn'+on+'">'+b+'</span>';
+});
+*/
+// ================= OLD CODE - 2 END =================
+// ================= OLD CODE - 3 - HISTORY WALA - DELETE MAT KARNA =================
+/*
+var _order = ['Order Confirmed','Packing','Packed','Shipping','Shipped','Out of delivery','Delivered','Return','Refund','Exchange','Delay','Soon reach'];
+var _hist = [];
+if(Array.isArray(o.statusHistory) && o.statusHistory.length>0){
+  o.statusHistory.forEach(function(h){ var s2 = typeof h==='string'?h:(h.status||''); if(s2 && _hist.indexOf(s2)===-1) _hist.push(s2); });
+} else {
+  var _cur = (o.status||'').toLowerCase();
+  var _idx2 = 0;
+  for(var _i=0;_i<_order.length;_i++){ if(_order[_i].toLowerCase()===_cur){ _idx2=_i; break; } }
+  if(_cur.includes('refund')||_cur.includes('return')||_cur.includes('exchange')){ _hist = _order.slice(0,7); _hist.push(o.status); }
+  else { _hist = _order.slice(0,_idx2+1); }
+}
+var btns = '';
+_hist.forEach(function(b,bi){
+  var _isLast = (bi===_hist.length-1);
+  var _em = b.toLowerCase().includes('refund') ? '💰 ' : b.toLowerCase().includes('return') ? '🔄 ' : b.toLowerCase().includes('exchange') ? '🔁 ' : b.toLowerCase().includes('delivered') ? '🏠✅ ' : b.toLowerCase().includes('shipped') ? '🚚💨 ' : b.toLowerCase().includes('delay') ? '⏳ ' : b.toLowerCase().includes('soon') ? '📍 ' : '✅ ';
+  var _cl = b.toLowerCase().includes('return') ? ' ret' : b.toLowerCase().includes('refund') ? ' ref' : b.toLowerCase().includes('exchange') ? ' exc' : '';
+  btns += '<span class="st-btn'+(_isLast?' on'+_cl:'')+'" style="'+(_isLast?'font-size:15px;padding:9px 18px':'opacity:0.85')+'">'+_em+b+(_isLast?'':' ✅')+'</span>' + (_isLast?'':' <span style="color:#10b981;font-weight:bold">➡️</span> ');
+});
+*/
+// ================= OLD CODE - 3 END =================
+// ================= OLD CODE - 4 - SIRF LAST UPDATE BINA AMOUNT KE - DELETE MAT KARNA =================
+/*
+var _em3 = ...; var _cl3 = ...;
+var btns = '<span class="st-btn on'+_cl3+'" style="font-size:18px;padding:12px 24px">'+_em3+o.status+'</span>';
+Ab Amount ke saath dikhega.
+*/
+// ================= OLD CODE - 4 END =================
+// ✅ NEW CODE - Sirf Last Update + Amount - Return / Refund / Exchange pe Amount likha hoga
+var _em3 = (o.status||'').toLowerCase().includes('refund') ? '💰 ' : (o.status||'').toLowerCase().includes('return') ? '🔄 ' : (o.status||'').toLowerCase().includes('exchange') ? '🔁 ' : (o.status||'').toLowerCase().includes('delivered') ? '🏠✅ ' : (o.status||'').toLowerCase().includes('shipped') ? '🚚💨 ' : (o.status||'').toLowerCase().includes('delay') ? '⏳ ' : (o.status||'').toLowerCase().includes('soon') ? '📍 ' : (o.status||'').toLowerCase().includes('packed') ? '📦🎁 ' : '✅ ';
+var _cl3 = (o.status||'').toLowerCase().includes('return') ? ' ret' : (o.status||'').toLowerCase().includes('refund') ? ' ref' : (o.status||'').toLowerCase().includes('exchange') ? ' exc' : '';
+var btns = '<span class="st-btn on'+_cl3+'" style="font-size:18px;padding:12px 24px">'+_em3+o.status+'</span>';
+// Amount nikalna - GrandTotal / Subtotal / Items se
+var _itemsTop = o.items||o.cart||[];
+var _subTop = 0; var _namesTop = '';
+if(Array.isArray(_itemsTop)){ _itemsTop.forEach(function(it){ var _q=it.qty||1; var _pr=it.price||0; _subTop+=_q*_pr; if(_namesTop) _namesTop+=', '; _namesTop+=(it.name||'Product')+' x'+_q; }); }
+var _amtTop = o.grandTotal||o.total||o.amount||o.subtotal||_subTop||0;
+var _isRRE = (o.status||'').toLowerCase().includes('return') || (o.status||'').toLowerCase().includes('refund') || (o.status||'').toLowerCase().includes('exchange');
+var _amtBox = '';
+if(_isRRE){
+  var _label = (o.status||'').toLowerCase().includes('refund') ? 'Refund Amount' : (o.status||'').toLowerCase().includes('return') ? 'Return Amount' : 'Exchange Amount';
+  var _bg = (o.status||'').toLowerCase().includes('refund') ? '#e0f2fe;border:2px solid #0ea5e9' : (o.status||'').toLowerCase().includes('return') ? '#fef3c7;border:2px solid #f59e0b' : '#ede9fe;border:2px solid #7c3aed';
+  _amtBox = '<div style="background:#fff;border-radius:12px;padding:10px;margin-top:10px;'+_bg+'"><b style="font-size:14px">'+_label+' : ₹'+_amtTop+'</b><br><span style="font-size:12px;color:#444">Product: '+(_namesTop||'Order Product')+'</span><br><span style="font-size:11px;color:#666">Order Total: ₹'+_amtTop+' | Payment: '+(o.paymentMethod||'COD')+'</span></div>';
+}
+// ✅ NEW CODE - 09 Dec - Refund 7 din wali line - isi file me add ki
+var _refundBanner = '';
+if((o.status||'').toLowerCase().includes('refund')){
+  _refundBanner = '<div style="background:#fef9c3;border:2px solid #f59e0b;border-radius:12px;padding:10px;margin-top:10px;text-align:center;font-weight:800;font-size:13px">💰 Refund Process me hai - 7 din me paise wapas</div>';
+}
+html+=`<div class="card" style="text-align:center"><b style="font-size:12px">Abhi Status: ${o.status}</b><br>${btns}${_amtBox}${_refundBanner}<div class="truck-road"><div class="truck-run">${idx>=4?'🏠✅':idx>=3?'🛵💨':idx>=2?'🚚💨':idx>=1?'📦🎁':'📝✅'}</div></div>${isNew?'<div style="background:#10b981;color:#fff;padding:6px;border-radius:20px;font-size:12px;font-weight:bold">🔔 Update Aaya - '+o.status+' ✅</div>':''}</div>`;
+// ✅ NEW FIX - fix.js wali 3-5 din wali patti Refund me mat dikhao, sirf 7 din wali dikhegi
+if(special && window.getTrackingSpecialBanner && !s.includes('refund')){ html = window.getTrackingSpecialBanner(o.status) + html; }
 steps.forEach((st,i)=>{
 let isPast = i < idx;
 let isPresent = i === idx;
@@ -67,6 +142,7 @@ let cls = isFuture ? 'circle' : 'circle green' + (isPresent ? ' active' : '');
 let tick = isFuture ? '○' : (isPast ? '✓' : '😃');
 let icons = ['📝✅', '📦🎁', '🚚💨', '🛵📦', '🏠✅'];
 let cardClass = isPresent ? 'card present-card' : 'card';
+if(isPresent && isNew) cardClass+=' just-updated';
 let textColor = isFuture ? '#9ca3af' : (isPresent ? '#10b981' : '#065f46');
 html+=`<div class="${cardClass}" style="margin:8px 0; padding:12px;">
 <div class="step" style="margin:0">
@@ -86,16 +162,54 @@ if(i<steps.length-1){
   html+=`<div style="text-align:center; font-size:14px; color:${isPast||isPresent?'#10b981':'#e5e7eb'}; margin:2px 0;">${isPresent ? '⬇️ 😃 ⬇️' : '⬇️'}</div>`;
 }
 });
+// ✅ NEW CODE - 09 Dec - FIX 2 - Neeche wala box - Sirf 1 dikhega jab Return/Refund/Exchange hai - Koi extra word nahi
+var _low2 = (o.status||'').toLowerCase();
+var _showRRE = _low2.includes('delivered') || _low2.includes('return') || _low2.includes('refund') || _low2.includes('exchange');
+if(_showRRE){
+  var _isRet2 = _low2.includes('return');
+  var _isRef2 = _low2.includes('refund');
+  var _isExc2 = _low2.includes('exchange');
+  var _isDel2 = _low2.includes('delivered') && !_isRet2 && !_isRef2 && !_isExc2;
+  function _rreBtn(_emoji,_txt,_isOn,_cls){
+    return '<span class="st-btn on '+_cls+' rre-motion" style="font-size:16px;padding:11px 20px;">'+_emoji+' '+_txt+'</span>';
+  }
+  var _inner = '';
+  if(_isRef2){
+    _inner = _rreBtn('💰','Refund',true,' ref');
+  } else if(_isRet2){
+    _inner = _rreBtn('🔄','Return',true,' ret');
+  } else if(_isExc2){
+    _inner = _rreBtn('🔁','Exchange',true,' exc');
+  } else if(_isDel2){
+    _inner = '<span class="st-btn" style="opacity:0.75;">🔄 Return</span>'
+      + '<span class="st-btn" style="opacity:0.75;">💰 Refund</span>'
+      + '<span class="st-btn rre-soft" style="opacity:0.9;">🔁 Exchange</span>';
+  }
+  var _rreBox = '<div class="card" style="text-align:center;border:2px solid #7c3aed;background:#faf5ff">'
+    + '<b style="font-size:13px">Delivered ke baad — Customer Update</b><br>'
+    + '<span style="font-size:14px">⬇️</span><br>'
+    + _inner
+    + '</div>';
+  html += _rreBox;
+}
 let items=o.items||o.cart||[];let sub=0;let itemHtml='';
 if(Array.isArray(items)){items.forEach((it,k)=>{let q=it.qty||1;let pr=it.price||0;sub+=q*pr;let size=it.size||'M';itemHtml+=`${k+1}. ${it.name||'Product'} (Size ${size}) - Qty: ${q} x ₹${pr} = ₹${q*pr}<br>`;});}
 let cleanLoc = 'Santrajet Warehouse';
 let infoMsg = `Your product is at ${cleanLoc} - Ready to Ship - Team will update shortly`;
 html+=`<div class="card" style="border:2px dashed #f59e0b;background:#fffbeb; margin-top:12px;"><b>SANTRA MALL - Order Screenshot - V23 LIVE Present</b><br>Order ID: ${o.id}<br>Date: ${safe(o.dateTimeHamesha)}<br>Sold By: Santra Mall<br><br>${itemHtml}<br>Subtotal: ₹${o.subtotal||sub} | Delivery: ₹${o.deliveryCharge||49} | <b>Grand Total: ₹${o.grandTotal||sub+49}</b><br>Payment: ${o.paymentMethod||'COD'}<br>Customer: ${o.customerName||''} | ${o.mobile||o.customerMobile||''}<br><br><b>Information from Santrajet Mall:</b><br>${infoMsg}</div>`;
 document.getElementById('root').innerHTML=html;
+if(isNew){ setTimeout(function(){ var el=document.querySelector('.just-updated'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); },300); }
 });
 }
 window.addEventListener('load',load);
 </script>
 <script src="fastorderprocess.js"></script>
+<!-- ================= OLD CODE BACKUP - PURANI FILE - DELETE MAT KARNA =================
+OLD CODE - 1 : pehle wala idx logic
+OLD CODE - 2 : 12 button wala block
+OLD CODE - 3 : History wala block
+OLD CODE - 4 : Sirf Last Update bina Amount wala
+Sab upar comment me safe hai.
+================= OLD CODE BACKUP END ================= -->
 </body>
 </html>
