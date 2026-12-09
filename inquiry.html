@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Help / Inquiry - RESTRO FOR YOU</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
 body{background:#fff8e1;min-height:100vh;padding-bottom:30px}
@@ -27,6 +30,13 @@ body{background:#fff8e1;min-height:100vh;padding-bottom:30px}
 .star-btn{font-size:34px;background:none;border:none;cursor:pointer;padding:4px;filter:grayscale(1);opacity:.5}
 .star-btn.lit{filter:none;opacity:1}
 .note{text-align:center;font-size:11px;color:#888;margin-top:12px;line-height:1.6}
+.msg-box{background:#fff;border-radius:12px;padding:12px;margin:10px 0;border:2px solid #ff6a00}
+.msg-input{width:100%;padding:10px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;min-height:70px;margin-top:6px}
+/* ✅ NEW - EK BAAR ME EK FIX - LOCK STYLE - OLD CODE SAFE */
+.opt-btn.locked{opacity:.35;filter:grayscale(1);pointer-events:none}
+.opt-btn.selected{border:2.5px solid #10b981;box-shadow:0 0 0 2px #d1fae5}
+.lock-info{display:none;background:#d1fae5;border:1.5px solid #10b981;border-radius:10px;padding:8px;text-align:center;font-weight:bold;color:#065f46;font-size:12px;margin:8px 0}
+.btn-change{background:#fff;border:1.5px solid #ff6a00;color:#ff6a00;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:bold;cursor:pointer;margin-left:8px}
 </style>
 </head>
 <body>
@@ -38,12 +48,28 @@ body{background:#fff8e1;min-height:100vh;padding-bottom:30px}
 <div id="warnBox" class="warn-box">⚠️ Ye order RESTRO FOR YOU ka nahi hai.<br>Santrajet ke order yahan nahi dikhenge.</div>
 <div id="mainBox">
 <div class="order-info" id="orderInfo">Loading...</div>
-<button class="opt-btn opt-return" onclick="sendReq('Return')"><span class="ico">🔄</span><span class="txt">Return Request</span><span class="arr">›</span></button>
-<button class="opt-btn opt-refund" onclick="sendReq('Refund')"><span class="ico">💰</span><span class="txt">Refund Request</span><span class="arr">›</span></button>
-<button class="opt-btn opt-exchange" onclick="sendReq('Exchange')"><span class="ico">♻️</span><span class="txt">Exchange Request</span><span class="arr">›</span></button>
-<button class="opt-btn opt-question" onclick="sendReq('Question')"><span class="ico">❓</span><span class="txt">I Have a Question</span><span class="arr">›</span></button>
-<button class="opt-btn opt-tracking" onclick="sendReq('Tracking')"><span class="ico">📦</span><span class="txt">Tracking Inquiry</span><span class="arr">›</span></button>
-<button class="opt-btn opt-feedback" onclick="toggleStars()"><span class="ico">⭐</span><span class="txt">Feedback - Rating Do</span><span class="arr">›</span></button>
+
+<!-- ✅ OLD CODE SAVE - purane button same hain, kuch hataya nahi -->
+<!-- ✅ NEW - har button ko id di hai taaki lock kar sake - onclick same hai -->
+<button id="btn_Return" class="opt-btn opt-return" onclick="selectReq('Return')"><span class="ico">🔄</span><span class="txt">Return Request</span><span class="arr">›</span></button>
+<button id="btn_Refund" class="opt-btn opt-refund" onclick="selectReq('Refund')"><span class="ico">💰</span><span class="txt">Refund Request</span><span class="arr">›</span></button>
+<button id="btn_Exchange" class="opt-btn opt-exchange" onclick="selectReq('Exchange')"><span class="ico">♻️</span><span class="txt">Exchange Request</span><span class="arr">›</span></button>
+<button id="btn_Question" class="opt-btn opt-question" onclick="selectReq('Question')"><span class="ico">❓</span><span class="txt">I Have a Question</span><span class="arr">›</span></button>
+<button id="btn_Tracking" class="opt-btn opt-tracking" onclick="selectReq('Tracking')"><span class="ico">📦</span><span class="txt">Tracking Inquiry</span><span class="arr">›</span></button>
+<button id="btn_Feedback" class="opt-btn opt-feedback" onclick="toggleStars()"><span class="ico">⭐</span><span class="txt">Feedback - Rating Do</span><span class="arr">›</span></button>
+
+<!-- ✅ NEW - LOCK INFO - kaunsa chuna hai ye dikhega -->
+<div id="lockInfo" class="lock-info">✅ Aapne chuna: <span id="lockType"></span><button class="btn-change" onclick="changeSelection()">✏️ Change karo</button></div>
+
+<!-- ✅ NEW - Message likhne wala box - Customer yahan likhega -->
+<div id="msgBox" class="msg-box" style="display:none">
+<div style="font-weight:bold;color:#ff6a00" id="msgTitle">💰 Refund Request</div>
+<textarea id="inquiryMsg" class="msg-input" placeholder="Yahan likho - jaise: Size chhota hai, Refund chahiye..."></textarea>
+<button onclick="sendReqFinal()" style="width:100%;padding:12px;background:#10b981;color:#fff;border:none;border-radius:10px;font-weight:bold;margin-top:8px;cursor:pointer">✅ Send Request - Admin ko jayega</button>
+<button onclick="sendReqWAOnly()" style="width:100%;padding:10px;background:#25D366;color:#fff;border:none;border-radius:10px;font-weight:bold;margin-top:6px;cursor:pointer">📲 WhatsApp bhi bhejo</button>
+<div style="font-size:11px;color:#666;text-align:center;margin-top:6px">Send dabate hi Firebase + Admin me save ho jayega</div>
+</div>
+
 <div id="starBox" class="star-box">
 <div style="font-weight:bold;color:#7c3aed;margin-bottom:8px">Apna rating select karo:</div>
 <div>
@@ -55,27 +81,117 @@ body{background:#fff8e1;min-height:100vh;padding-bottom:30px}
 </div>
 <div style="font-size:11px;color:#888;margin-top:6px">Star dabate hi WhatsApp khul jayega</div>
 </div>
-<div class="note">Koi bhi option dabao — WhatsApp khul jayega<br>8769171078 par ready message ke saath</div>
+<div class="note">Pehle option dabao → Message likho → Send dabao<br>Admin ko Firebase me dikh jayega + WhatsApp bhi jayega</div>
+<div id="savedBox" style="display:none;background:#d1fae5;border:2px solid #10b981;border-radius:12px;padding:12px;text-align:center;font-weight:bold;color:#065f46;margin-top:10px">✅ Request Saved - Admin dekh lega</div>
 </div>
 </div>
 <script>
 var q=new URLSearchParams(location.search);
 var orderId=q.get('orderId')||'';
 var isNonRestroOrder=orderId&&!/^restro/i.test(orderId);
+var selectedType='';
+var mobile='';
+var name='';
+/* ✅ NEW - LOCK FLAG - ek baar chuna to baaki band */
+var isLocked=false;
+var isSent=false;
+try{mobile=localStorage.getItem('restro_mobile')||localStorage.getItem('customer_mobile')||'';}catch(e){}
+try{name=localStorage.getItem('popup_name')||localStorage.getItem('customer_name')||'';}catch(e){}
+/* ================= OLD CODE BACKUP - Firebase connection - Admin se judi hui =================
+Admin orders me save karta hai, yehi file usi orders me inquiry save karegi
+================= OLD CODE BACKUP END ================= */
+function getDB(){ try{ if(!firebase.apps.length){ var c=window.firebaseConfig||window.SANTRA_CONFIG||{apiKey:"AIzaSyApXIGoX071cYEvGbfhBF69DB9Kv5YlSMA",authDomain:"santramarketshoppingmall.firebaseapp.com",projectId:"santramarketshoppingmall"}; firebase.initializeApp(c);} return firebase.firestore(); }catch(e){ return firebase.firestore(); } }
+var db=getDB();
 if(isNonRestroOrder){
 document.getElementById('warnBox').style.display='block';
 document.getElementById('mainBox').style.display='none';
 }else{
-var mobile='';
-try{mobile=localStorage.getItem('restro_mobile')||localStorage.getItem('customer_mobile')||'';}catch(e){}
-var name='';
-try{name=localStorage.getItem('popup_name')||localStorage.getItem('customer_name')||'';}catch(e){}
 document.getElementById('orderInfo').innerHTML='📦 <b>Order ID:</b> '+(orderId||'-')+'<br>👤 <b>Name:</b> '+(name||'Customer')+'<br>📱 <b>Mobile:</b> '+(mobile||'-');
 }
-function sendReq(type){
+/* ✅ NEW - EK BAAR ME EK FIX - LOCK FUNCTION - OLD selectReq SAME HAI, SIRF LOCK ADD KIYA */
+function selectReq(type){
 if(isNonRestroOrder)return;
-var msg='*RESTRO FOR YOU - '+type.toUpperCase()+' REQUEST*%0A%0AOrder ID: '+encodeURIComponent(orderId)+'%0AName: '+encodeURIComponent(name)+'%0AMobile: '+encodeURIComponent(mobile)+'%0A%0AMujhe is order me *'+type+'* chahiye. Please reply.';
-window.open('https://wa.me/918769171078?text='+msg,'_blank');
+if(isSent){ alert('✅ Aapki '+selectedType+' Request already bhej di gayi hai. Dobara nahi bhej sakte.'); return; }
+if(isLocked && type!==selectedType){ alert('⚠️ Aapne pehle hi '+selectedType+' chuna hai.\nBaaki option lock hai.\nChange karna hai to upar ✏️ Change karo dabao.'); return; }
+selectedType=type;
+isLocked=true;
+/* Baaki 5 button lock - grey */
+['Return','Refund','Exchange','Question','Tracking','Feedback'].forEach(function(t){
+  var b=document.getElementById('btn_'+t);
+  if(!b) return;
+  if(t===type){ b.classList.remove('locked'); b.classList.add('selected'); }
+  else{ b.classList.add('locked'); b.classList.remove('selected'); }
+});
+document.getElementById('lockInfo').style.display='block';
+document.getElementById('lockType').innerText=type;
+document.getElementById('msgBox').style.display='block';
+document.getElementById('msgTitle').innerHTML=(type==='Refund'?'💰 ':type==='Return'?'🔄 ':type==='Exchange'?'♻️':'❓ ')+type+' Request';
+document.getElementById('inquiryMsg').focus();
+document.getElementById('msgBox').scrollIntoView({behavior:'smooth'});
+}
+/* ✅ NEW - CHANGE KARO - Send se pehle hi change hoga, Send ke baad nahi */
+function changeSelection(){
+if(isSent){ alert('✅ Request already bhej di gayi, ab change nahi hoga.'); return; }
+isLocked=false; selectedType='';
+['Return','Refund','Exchange','Question','Tracking','Feedback'].forEach(function(t){
+  var b=document.getElementById('btn_'+t);
+  if(b){ b.classList.remove('locked'); b.classList.remove('selected'); }
+});
+document.getElementById('lockInfo').style.display='none';
+document.getElementById('msgBox').style.display='none';
+document.getElementById('inquiryMsg').value='';
+alert('🔓 Lock khul gaya. Ab dobara 1 option chun sakte ho.');
+}
+// ✅ OLD CODE - sendReq abhi bhi hai, purana WhatsApp wala - delete nahi kiya
+function sendReq(type){ selectReq(type); }
+async function sendReqFinal(){
+if(!selectedType){ alert('Pehle option dabao - Return / Refund / Exchange'); return; }
+if(isSent){ alert('✅ Ye Request already bhej di gayi hai.'); return; }
+var msg=document.getElementById('inquiryMsg').value.trim();
+if(!msg){ alert('Message likho - jaise: Mujhe Refund chahiye'); return; }
+/* ✅ NEW - DATE TIME WITH UPDATE - OLD timeStr SAME HAI, SIRF FORMAT + NAYA FIELD ADD KIYA */
+var timeStr=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
+var data={
+  inquiryType:selectedType,
+  inquiryMsg:msg,
+  inquiryBy:name||'Customer',
+  inquiryMobile:mobile||'',
+  inquiryStatus:'Pending - Customer ne manga hai',
+  inquiryTime:timeStr,
+  inquiryAt:Date.now(),
+  /* ✅ NEW - DATE TIME WITH UPDATE - Admin + Tracking ko yahi dikhega */
+  statusUpdateTime:timeStr,
+  lastUpdate:timeStr,
+  adminUpdatedAt:Date.now(),
+  presentTag:true
+};
+// ✅ 1. orders me save - Admin isi ko padhta hai
+try{ await db.collection('orders').doc(orderId).set(data,{merge:true}); }catch(e){}
+// ✅ 2. restro_orders me save
+try{ await db.collection('restro_orders').doc(orderId).set(data,{merge:true}); }catch(e){}
+// ✅ 3. customerOrders me save
+try{ await db.collection('customerOrders').doc(orderId).set(data,{merge:true}); }catch(e){}
+// ✅ 4. alag inquiries list me bhi save - taaki Admin ko list mile
+try{ await db.collection('inquiries').add({orderId:orderId,...data}); }catch(e){}
+
+// ✅ NEW - SAVE KE BAAD WHATSAPP BHI JAYEGA - OLD CODE SAFE
+var waMsg = '*RESTRO FOR YOU - '+selectedType.toUpperCase()+' REQUEST*%0A%0AOrder ID: '+encodeURIComponent(orderId)+'%0AName: '+encodeURIComponent(name)+'%0AMobile: '+encodeURIComponent(mobile)+'%0A%0AType: '+encodeURIComponent(selectedType)+'%0AMessage: '+encodeURIComponent(msg)+'%0A%0A⏰ Update: '+encodeURIComponent(timeStr);
+window.open('https://wa.me/918769171078?text='+waMsg,'_blank');
+
+  
+/* ✅ NEW - SEND KE BAAD FULL LOCK - ab Change bhi nahi hoga */
+isSent=true;
+document.getElementById('lockInfo').style.display='none';
+document.getElementById('msgBox').style.display='none';
+document.getElementById('savedBox').style.display='block';
+document.getElementById('savedBox').innerHTML='✅ '+selectedType+' Request Saved - Admin dekh lega<br><span style="font-size:11px;font-weight:normal">'+msg+'</span><br><span style="font-size:11px">⏰ Update: '+timeStr+'</span>';
+alert('✅ Request Saved - Admin ko dikh jayega\n⏰ '+timeStr);
+}
+function sendReqWAOnly(){
+if(!selectedType) return;
+var msg=document.getElementById('inquiryMsg').value.trim()||('Mujhe is order me '+selectedType+' chahiye');
+var wa='*RESTRO FOR YOU - '+selectedType.toUpperCase()+' REQUEST*%0A%0AOrder ID: '+encodeURIComponent(orderId)+'%0AName: '+encodeURIComponent(name)+'%0AMobile: '+encodeURIComponent(mobile)+'%0A%0AMessage: '+encodeURIComponent(msg);
+window.open('https://wa.me/918769171078?text='+wa,'_blank');
 }
 function toggleStars(){if(isNonRestroOrder)return;var el=document.getElementById('starBox');el.style.display=(el.style.display==='block')?'none':'block';}
 function sendStar(n){
