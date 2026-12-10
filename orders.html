@@ -96,8 +96,7 @@ body{background:var(--bg);padding-bottom:70px;overflow-x:hidden}
 <input id="otpInput" class="otp-input-addr" type="tel" maxlength="6" placeholder="------">
 <div id="otpInfo" style="display:none;background:#d1fae5;padding:8px;border-radius:8px;margin-top:8px;font-size:11px;text-align:center;color:#065f46;font-weight:bold">✅ WhatsApp pe OTP gaya</div>
 <button type="button" id="btnWaOtp" class="btn-wa-otp" onclick="requestOtpOnWhatsApp()">📲 WhatsApp pe OTP Request</button>
-<button type="button" id="btnSaveAddr" class="btn-save-addr" onclick="saveAddressWithOtp()">💾 OTP Verify karke Save</button>
-<button type="button" class="btn-cancel" onclick="closeAddrPopup()">❌ Cancel</button>
+<button type="button" id="btnSaveAddr" class="btn-save-addr" onclick="saveAddressWithOtp()">💾 OTP Verify karke Save</button><button type="button" class="btn-cancel" onclick="closeAddrPopup()">❌ Cancel</button>
 </div>
 </div>
 <div id="globalHelpBox" style="border:2px solid #ff6a00;background:white;border-radius:14px;padding:16px;margin:15px auto;max-width:900px;text-align:center">
@@ -367,7 +366,8 @@ else if(order===pastOrders[0]) secHead=`<div style="background:#64748b;color:#ff
 <div class="order-addr-line">📍 ${fullAddr}${deliveryMob?` | 📦 Extra: ${deliveryMob}`:''}</div>
 ${restroOtpBox}
 ${savedOrderOTPBox}
-<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="small-tab" onclick="toggleAddr('addr_${order.id}')">📍 Delivery Profile View</button><button class="small-tab" onclick="downloadInvoice('${order.id}')">📄 Invoice PDF</button><button class="small-tab" onclick="window.open('inquiry.html?orderId=${order.id}','_blank')">🆘 Help / Inquiry</button></div>
+<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="small-tab" onclick="toggleAddr('addr_${order.id}')">📍 Delivery Profile View</button><button class="small-tab" onclick="downloadInvoice('${order.id}')">📄 Invoice PDF</button><!-- OLD CODE -->
+<button id="btn_Feedback" onclick="toggleStars()">⭐ Feedback</button><button class="small-tab" onclick="window.open('inquiry.html?orderId=${order.id}','_blank')">🆘 Help / Inquiry</button></div>
 <div id="addr_${order.id}" class="addr-full">👤 Name: ${name}\n📱 Mobile: ${loginMob}\n📦 Extra: ${deliveryMob}\n📍 Address: ${fullAddr}\n📅 Date: ${dateStr}</div>
 </div>
 ${itemsHTML}
@@ -441,6 +441,25 @@ document.getElementById('addrPopupOverlay').addEventListener('click',function(e)
 
 <script src="fastorderprocess.js"></script>
 <script src="real-order-only.js"></script> 
+
+
+
+
+
+  
+<script src="orders-feedback-delivered-only.js"></script>
+
+
+
+<script src="orders-otp-fix.js"></script>
+
+
+<script src="inquiry-persist-fix.js"></script>
+
+
+
+<script src="orders-all-updates-fix.js"></script>
+
   
 </body>
 </html>
