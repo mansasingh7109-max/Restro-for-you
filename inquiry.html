@@ -32,12 +32,13 @@ body{background:#fff8e1;min-height:100vh;padding-bottom:30px}
 .note{text-align:center;font-size:11px;color:#888;margin-top:12px;line-height:1.6}
 .msg-box{background:#fff;border-radius:12px;padding:12px;margin:10px 0;border:2px solid #ff6a00}
 .msg-input{width:100%;padding:10px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;min-height:70px;margin-top:6px}
-/* ✅ NEW - EK BAAR ME EK FIX - LOCK STYLE - OLD CODE SAFE */
-.opt-btn.locked{opacity:.35;filter:grayscale(1);pointer-events:none}
+/* ✅ OLD CODE SAVE - pehle ye tha */
+/* .opt-btn.locked{opacity:.35;filter:grayscale(1);pointer-events:none} */
+/* ✅ NEW UPDATE - LOCK ka matlab ab HIDE hai, grey nahi - sirf RRE group ke liye */
+.opt-btn.locked{display:none !important}
 .opt-btn.selected{border:2.5px solid #10b981;box-shadow:0 0 0 2px #d1fae5}
 .lock-info{display:none;background:#d1fae5;border:1.5px solid #10b981;border-radius:10px;padding:8px;text-align:center;font-weight:bold;color:#065f46;font-size:12px;margin:8px 0}
 .btn-change{background:#fff;border:1.5px solid #ff6a00;color:#ff6a00;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:bold;cursor:pointer;margin-left:8px}
-/* ✅ NEW V5 - Delivered se pehle wala guide + AI Help Chat - OLD CODE SAFE */
 .guide-box{display:none;background:#fff3cd;border:1.5px solid #f59e0b;border-radius:10px;padding:10px;text-align:center;font-weight:bold;color:#92400e;font-size:12px;margin-bottom:10px;line-height:1.6}
 .ai-btn{position:fixed;bottom:20px;right:15px;z-index:999999;background:#7c3aed;color:#fff;border:none;padding:12px 16px;border-radius:25px;font-weight:700;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.3);cursor:pointer}
 .ai-box{display:none;position:fixed;bottom:70px;right:15px;z-index:999999;background:#fff;border:2px solid #7c3aed;border-radius:12px;padding:12px;width:280px;max-width:85vw;font-size:12px;box-shadow:0 8px 20px rgba(0,0,0,.3);line-height:1.6}
@@ -53,12 +54,8 @@ body{background:#fff8e1;min-height:100vh;padding-bottom:30px}
 <div id="warnBox" class="warn-box">⚠️ Ye order RESTRO FOR YOU ka nahi hai.<br>Santrajet ke order yahan nahi dikhenge.</div>
 <div id="mainBox">
 <div class="order-info" id="orderInfo">Loading...</div>
-
-<!-- ✅ OLD CODE SAVE + UPDATE V6 - Pehle likha tha "Question / Tracking / Feedback kar sakte ho" - Feedback hataya, ab sahi hai -->
 <div id="deliveredGuide" class="guide-box">⏳ Order abhi Delivered nahi hua hai.<br>Return / Refund / Exchange / Feedback Delivered ke baad hi khulega.<br>Abhi aap Question / Tracking kar sakte ho.</div>
 
-<!-- ✅ OLD CODE SAVE - purane button same hain, kuch hataya nahi -->
-<!-- ✅ NEW - har button ko id di hai taaki lock kar sake - onclick same hai -->
 <button id="btn_Return" class="opt-btn opt-return" onclick="selectReq('Return')"><span class="ico">🔄</span><span class="txt">Return Request</span><span class="arr">›</span></button>
 <button id="btn_Refund" class="opt-btn opt-refund" onclick="selectReq('Refund')"><span class="ico">💰</span><span class="txt">Refund Request</span><span class="arr">›</span></button>
 <button id="btn_Exchange" class="opt-btn opt-exchange" onclick="selectReq('Exchange')"><span class="ico">♻️</span><span class="txt">Exchange Request</span><span class="arr">›</span></button>
@@ -66,10 +63,8 @@ body{background:#fff8e1;min-height:100vh;padding-bottom:30px}
 <button id="btn_Tracking" class="opt-btn opt-tracking" onclick="selectReq('Tracking')"><span class="ico">📦</span><span class="txt">Tracking Inquiry</span><span class="arr">›</span></button>
 <button id="btn_Feedback" class="opt-btn opt-feedback" onclick="toggleStars()"><span class="ico">⭐</span><span class="txt">Feedback - Rating Do</span><span class="arr">›</span></button>
 
-<!-- ✅ NEW - LOCK INFO - kaunsa chuna hai ye dikhega -->
 <div id="lockInfo" class="lock-info">✅ Aapne chuna: <span id="lockType"></span><button class="btn-change" onclick="changeSelection()">✏️ Change karo</button></div>
 
-<!-- ✅ NEW - Message likhne wala box - Customer yahan likhega -->
 <div id="msgBox" class="msg-box" style="display:none">
 <div style="font-weight:bold;color:#ff6a00" id="msgTitle">💰 Refund Request</div>
 <textarea id="inquiryMsg" class="msg-input" placeholder="Yahan likho - jaise: Size chhota hai, Refund chahiye..."></textarea>
@@ -94,7 +89,6 @@ body{background:#fff8e1;min-height:100vh;padding-bottom:30px}
 </div>
 </div>
 
-<!-- ✅ NEW V5 - AI HELP CHAT - HAMESHA DIKHEGA -->
 <button class="ai-btn" onclick="toggleAiHelp()">🤖 AI Help Chat</button>
 <div id="aiHelpBox" class="ai-box">
 <div style="font-weight:bold;color:#7c3aed">🤖 AI Help - Guide</div>
@@ -110,34 +104,42 @@ var isNonRestroOrder=orderId&&!/^restro/i.test(orderId);
 var selectedType='';
 var mobile='';
 var name='';
-/* ✅ NEW - LOCK FLAG - ek baar chuna to baaki band */
 var isLocked=false;
 var isSent=false;
-/* ✅ NEW V5 - Order ka Status - Delivered hai ya nahi ye isi se pata chalega */
 var orderStatus='Pending';
 try{mobile=localStorage.getItem('restro_mobile')||localStorage.getItem('customer_mobile')||'';}catch(e){}
 try{name=localStorage.getItem('popup_name')||localStorage.getItem('customer_name')||'';}catch(e){}
-/* ================= OLD CODE BACKUP - Firebase connection - Admin se judi hui =================
-Admin orders me save karta hai, yehi file usi orders me inquiry save karegi
-================= OLD CODE BACKUP END ================= */
 function getDB(){ try{ if(!firebase.apps.length){ var c=window.firebaseConfig||window.SANTRA_CONFIG||{apiKey:"AIzaSyApXIGoX071cYEvGbfhBF69DB9Kv5YlSMA",authDomain:"santramarketshoppingmall.firebaseapp.com",projectId:"santramarketshoppingmall"}; firebase.initializeApp(c);} return firebase.firestore(); }catch(e){ return firebase.firestore(); } }
 var db=getDB();
 if(isNonRestroOrder){
 document.getElementById('warnBox').style.display='block';
 document.getElementById('mainBox').style.display='none';
 }else{
-// OLD SAVE: document.getElementById('orderInfo').innerHTML='📦 <b>Order ID:</b> '+(orderId||'-')+'<br>👤 <b>Name:</b> '+(name||'Customer')+'<br>📱 <b>Mobile:</b> '+(mobile||'-');
-// NEW V5: Status bhi dikhega taaki Customer ko pata chale Delivered hua ya nahi
 document.getElementById('orderInfo').innerHTML='📦 <b>Order ID:</b> '+(orderId||'-')+'<br>👤 <b>Name:</b> '+(name||'Customer')+'<br>📱 <b>Mobile:</b> '+(mobile||'-')+'<br>📍 <b>Status:</b> <span id="statusText">Loading...</span>';
 }
 
-/* ✅ NEW V6 - ORDER STATUS NIKALO - UPDATE: Feedback bhi ab Delivered pe hi dikhega */
-// OLD SAVE V5:
-// function applyDeliveredRule(){ ... btn_Feedback hamesha dikhta tha ... }
-// NEW V6: btn_Feedback ko bhi Return / Refund / Exchange wali list me daal diya
+/* ✅ OLD CODE SAVE V6 - applyDeliveredRule same hai, sirf isLocked wala guard add kiya */
 function applyDeliveredRule(){
   var isDelivered = (orderStatus && orderStatus.toLowerCase().indexOf('delivered') >= 0);
-  // Return / Refund / Exchange / Feedback - sirf Delivered pe dikhega
+  // ✅ NEW UPDATE - agar RRE me se ek chuna hua hai to uska hide mat todo
+  if(isLocked && (selectedType==='Return'||selectedType==='Refund'||selectedType==='Exchange')) {
+    // Sirf Status text + AI Help update karo, button mat chhedo
+    var st0 = document.getElementById('statusText');
+    if(st0) st0.innerText = orderStatus;
+    updateAiHelpMsg();
+    return;
+  }
+  // ✅ NEW UPDATE - agar Send ho gaya to RRE wapas mat dikhao, QTF rehne do
+  if(isSent){
+    ['Return','Refund','Exchange'].forEach(function(t){ var b=document.getElementById('btn_'+t); if(b) b.style.display='none'; });
+    var bQ2=document.getElementById('btn_Question'); if(bQ2) bQ2.style.display='';
+    var bT2=document.getElementById('btn_Tracking'); if(bT2) bT2.style.display='';
+    var bF2=document.getElementById('btn_Feedback'); if(bF2) bF2.style.display = isDelivered ? '' : 'none';
+    var g2=document.getElementById('deliveredGuide'); if(g2) g2.style.display = isDelivered ? 'none' : 'block';
+    var st2=document.getElementById('statusText'); if(st2) st2.innerText=orderStatus;
+    updateAiHelpMsg();
+    return;
+  }
   var bR = document.getElementById('btn_Return');
   var bRe = document.getElementById('btn_Refund');
   var bE = document.getElementById('btn_Exchange');
@@ -146,34 +148,39 @@ function applyDeliveredRule(){
   if(bRe) bRe.style.display = isDelivered ? '' : 'none';
   if(bE) bE.style.display = isDelivered ? '' : 'none';
   if(bF) bF.style.display = isDelivered ? '' : 'none';
-  // Question / Tracking - HAMESHA dikhega
   var bQ = document.getElementById('btn_Question');
   var bT = document.getElementById('btn_Tracking');
   if(bQ) bQ.style.display = '';
   if(bT) bT.style.display = '';
-  // Guide box - Delivered nahi hai to dikhega, Delivered hai to chhup jayega
   var g = document.getElementById('deliveredGuide');
   if(g) g.style.display = isDelivered ? 'none' : 'block';
-  // Status text update
   var st = document.getElementById('statusText');
   if(st) st.innerText = orderStatus;
-  // AI Help ka message bhi Status ke hisaab se badlo
   updateAiHelpMsg();
 }
 function loadOrderStatus(){
   if(!orderId || isNonRestroOrder) return;
-  // Pehle chhupao, Status aate hi sahi wala dikhega
   applyDeliveredRule();
   try{
     db.collection('orders').doc(orderId).onSnapshot(function(doc){
       if(doc.exists){
         var d = doc.data() || {};
         orderStatus = d.status || d.orderStatus || 'Pending';
+        // ✅ NEW UPDATE - Refresh par bhi pehle wala Saved dikhe, RRE hat jaye, QTF rahe
+        if(d.inquiryType && d.inquiryMsg && !isSent){
+          isSent = true;
+          selectedType = d.inquiryType;
+          isLocked = true;
+          ['Return','Refund','Exchange'].forEach(function(t){ var bb=document.getElementById('btn_'+t); if(bb) bb.style.display='none'; });
+          document.getElementById('lockInfo').style.display='none';
+          document.getElementById('msgBox').style.display='none';
+          document.getElementById('savedBox').style.display='block';
+          document.getElementById('savedBox').innerHTML='✅ '+d.inquiryType+' Request Saved - Admin dekh lega<br><span style="font-size:11px;font-weight:normal">'+d.inquiryMsg+'</span><br><span style="font-size:11px">⏰ Update: '+(d.inquiryTime || d.statusUpdateTime || '')+'</span>';
+        }
         applyDeliveredRule();
       }
     }, function(){});
   }catch(e){}
-  // Agar 2 sec me Firebase se na aaye to restro_orders se try karo
   setTimeout(function(){
     if(orderStatus === 'Pending'){
       try{
@@ -189,9 +196,6 @@ function loadOrderStatus(){
 }
 loadOrderStatus();
 
-/* ✅ NEW V5 - AI HELP CHAT - HAMESHA GUIDE KAREGA - V6 UPDATE: Feedback bhi Delivered wala likha */
-// OLD SAVE V5: el.innerHTML = '... Ab aap <b>Return / Refund / Exchange</b> kar sakte ho ... Abhi aap <b>Question / Tracking / Feedback</b> kar sakte ho.'
-// NEW V6: Feedback ko Delivered wali list me daal diya
 function updateAiHelpMsg(){
   var el = document.getElementById('aiHelpMsg');
   if(!el) return;
@@ -209,10 +213,20 @@ function toggleAiHelp(){
   else { updateAiHelpMsg(); box.style.display = 'block'; }
 }
 
-/* ✅ NEW - EK BAAR ME EK FIX - LOCK FUNCTION - OLD selectReq SAME HAI, SIRF LOCK ADD KIYA */
+/* ✅ OLD CODE SAVE - selectReq same hai, sirf LOCK ki jagah GROUP HIDE kiya hai */
+/* OLD SAVE:
+['Return','Refund','Exchange','Question','Tracking','Feedback'].forEach(function(t){
+  var b=document.getElementById('btn_'+t);
+  if(!b) return;
+  if(t===type){ b.classList.remove('locked'); b.classList.add('selected'); }
+  else{ b.classList.add('locked'); b.classList.remove('selected'); }
+});
+- Baaki 5 grey hote the, hat te nahi the, Question / Tracking bhi band ho jate the
+*/
+/* ✅ NEW UPDATE - Group 1: Return / Refund / Exchange - 1 chuno to baaki 2 hatenge */
+/* Group 2: Question / Tracking / Feedback - hamesha rahenge */
 function selectReq(type){
 if(isNonRestroOrder)return;
-/* ✅ NEW V5 - Delivered se pehle Return / Refund / Exchange dabaya to roko */
 if((type==='Return' || type==='Refund' || type==='Exchange')){
   var isDel = (orderStatus && orderStatus.toLowerCase().indexOf('delivered') >= 0);
   if(!isDel){
@@ -220,17 +234,32 @@ if((type==='Return' || type==='Refund' || type==='Exchange')){
     return;
   }
 }
-if(isSent){ alert('✅ Aapki '+selectedType+' Request already bhej di gayi hai. Dobara nahi bhej sakte.'); return; }
-if(isLocked && type!==selectedType){ alert('⚠️ Aapne pehle hi '+selectedType+' chuna hai.\nBaaki option lock hai.\nChange karna hai to upar ✏️ Change karo dabao.'); return; }
+if(isSent && (type==='Return'||type==='Refund'||type==='Exchange')){ alert('✅ Aapki '+selectedType+' Request already bhej di gayi hai. Dobara nahi bhej sakte.\nQuestion / Tracking kar sakte ho.'); return; }
+// ✅ NEW - RRE me se ek pehle se chuna hai to dusra RRE mat chuno, QTF chuno to chalne do
+if(isLocked && (type==='Return'||type==='Refund'||type==='Exchange') && type!==selectedType){ alert('⚠️ Aapne pehle hi '+selectedType+' chuna hai.\nBaaki 2 hat gaye hai.\nChange karna hai to upar ✏️ Change karo dabao.'); return; }
 selectedType=type;
-isLocked=true;
-/* Baaki 5 button lock - grey */
-['Return','Refund','Exchange','Question','Tracking','Feedback'].forEach(function(t){
-  var b=document.getElementById('btn_'+t);
-  if(!b) return;
-  if(t===type){ b.classList.remove('locked'); b.classList.add('selected'); }
-  else{ b.classList.add('locked'); b.classList.remove('selected'); }
-});
+// ✅ NEW - Sirf RRE chuna to hi lock, QTF chuna to lock mat lagao
+if(type==='Return'||type==='Refund'||type==='Exchange'){
+  isLocked=true;
+  ['Return','Refund','Exchange'].forEach(function(t){
+    var b=document.getElementById('btn_'+t);
+    if(!b) return;
+    if(t===type){ b.style.display=''; b.classList.remove('locked'); b.classList.add('selected'); }
+    else{ b.classList.add('locked'); b.style.display='none'; b.classList.remove('selected'); }
+  });
+  // ✅ QTF ko haath mat lagao - hamesha rahenge
+  var bQ=document.getElementById('btn_Question'); if(bQ) bQ.style.display='';
+  var bT=document.getElementById('btn_Tracking'); if(bT) bT.style.display='';
+  // Feedback Delivered wala rule same rahega
+} else {
+  // Question / Tracking chuna - RRE ko mat chhedo, bas isko selected karo
+  ['Question','Tracking'].forEach(function(t){
+    var b=document.getElementById('btn_'+t);
+    if(!b) return;
+    if(t===type){ b.classList.add('selected'); }
+    else{ b.classList.remove('selected'); }
+  });
+}
 document.getElementById('lockInfo').style.display='block';
 document.getElementById('lockType').innerText=type;
 document.getElementById('msgBox').style.display='block';
@@ -238,30 +267,25 @@ document.getElementById('msgTitle').innerHTML=(type==='Refund'?'💰 ':type==='R
 document.getElementById('inquiryMsg').focus();
 document.getElementById('msgBox').scrollIntoView({behavior:'smooth'});
 }
-/* ✅ NEW - CHANGE KARO - Send se pehle hi change hoga, Send ke baad nahi */
 function changeSelection(){
-if(isSent){ alert('✅ Request already bhej di gayi, ab change nahi hoga.'); return; }
+if(isSent && (selectedType==='Return'||selectedType==='Refund'||selectedType==='Exchange')){ alert('✅ Request already bhej di gayi, ab change nahi hoga.\nQuestion / Tracking kar sakte ho.'); return; }
 isLocked=false; selectedType='';
 ['Return','Refund','Exchange','Question','Tracking','Feedback'].forEach(function(t){
   var b=document.getElementById('btn_'+t);
-  if(b){ b.classList.remove('locked'); b.classList.remove('selected'); }
+  if(b){ b.classList.remove('locked'); b.classList.remove('selected'); b.style.display=''; }
 });
-// OLD SAVE: document.getElementById('lockInfo').style.display='none';
-// NEW V5: Change ke baad Delivered wala rule wapas lagao, taaki galat option na dikhe
 document.getElementById('lockInfo').style.display='none';
 document.getElementById('msgBox').style.display='none';
 document.getElementById('inquiryMsg').value='';
 applyDeliveredRule();
 alert('🔓 Lock khul gaya. Ab dobara 1 option chun sakte ho.');
 }
-// ✅ OLD CODE - sendReq abhi bhi hai, purana WhatsApp wala - delete nahi kiya
 function sendReq(type){ selectReq(type); }
 async function sendReqFinal(){
 if(!selectedType){ alert('Pehle option dabao - Return / Refund / Exchange'); return; }
-if(isSent){ alert('✅ Ye Request already bhej di gayi hai.'); return; }
+if(isSent && (selectedType==='Return'||selectedType==='Refund'||selectedType==='Exchange')){ alert('✅ Ye Request already bhej di gayi hai.'); return; }
 var msg=document.getElementById('inquiryMsg').value.trim();
 if(!msg){ alert('Message likho - jaise: Mujhe Refund chahiye'); return; }
-/* ✅ NEW - DATE TIME WITH UPDATE - OLD timeStr SAME HAI, SIRF FORMAT + NAYA FIELD ADD KIYA */
 var timeStr=new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
 var data={
   inquiryType:selectedType,
@@ -271,31 +295,41 @@ var data={
   inquiryStatus:'Pending - Customer ne manga hai',
   inquiryTime:timeStr,
   inquiryAt:Date.now(),
-  /* ✅ NEW - DATE TIME WITH UPDATE - Admin + Tracking ko yahi dikhega */
   statusUpdateTime:timeStr,
   lastUpdate:timeStr,
   adminUpdatedAt:Date.now(),
   presentTag:true
 };
-// ✅ 1. orders me save - Admin isi ko padhta hai
 try{ await db.collection('orders').doc(orderId).set(data,{merge:true}); }catch(e){}
-// ✅ 2. restro_orders me save
 try{ await db.collection('restro_orders').doc(orderId).set(data,{merge:true}); }catch(e){}
-// ✅ 3. customerOrders me save
 try{ await db.collection('customerOrders').doc(orderId).set(data,{merge:true}); }catch(e){}
-// ✅ 4. alag inquiries list me bhi save - taaki Admin ko list mile
 try{ await db.collection('inquiries').add({orderId:orderId,...data}); }catch(e){}
+// ✅ NEW UPDATE - Notification bhi save hoga - Admin + Customer ID dono ko - 1 hi baar, duplicate nahi
+try{ await db.collection('notifications').add({title:'New '+selectedType+' Request',message:name+' - '+orderId+' - '+selectedType+' - '+msg,orderId:orderId,type:selectedType,customerName:name,mobile:mobile,time:timeStr,createdAt:Date.now(),seen:false,forAdmin:true,forCustomer:true}); }catch(e){}
+try{ await db.collection('admin_notifications').add({title:'New '+selectedType+' Request',message:name+' - '+orderId+' - '+selectedType+' - '+msg,orderId:orderId,type:selectedType,customerName:name,mobile:mobile,time:timeStr,createdAt:Date.now(),seen:false}); }catch(e){}
 
-// ✅ NEW - SAVE KE BAAD WHATSAPP BHI JAYEGA - OLD CODE SAFE
 var waMsg = '*RESTRO FOR YOU - '+selectedType.toUpperCase()+' REQUEST*%0A%0AOrder ID: '+encodeURIComponent(orderId)+'%0AName: '+encodeURIComponent(name)+'%0AMobile: '+encodeURIComponent(mobile)+'%0A%0AType: '+encodeURIComponent(selectedType)+'%0AMessage: '+encodeURIComponent(msg)+'%0A%0A⏰ Update: '+encodeURIComponent(timeStr);
 window.open('https://wa.me/918769171078?text='+waMsg,'_blank');
 
-/* ✅ NEW - SEND KE BAAD FULL LOCK - ab Change bhi nahi hoga */
+/* ✅ NEW UPDATE - SEND KE BAAD - RRE 3 hat jayenge, QTF rahenge, sirf 1 Saved box dikhega */
+/* OLD SAVE: sirf msgBox chhupta tha, option wapas dikhte the */
+var sentType = selectedType;
 isSent=true;
+isLocked=true;
+// RRE 3 hat jayenge
+['Return','Refund','Exchange'].forEach(function(t){ var bb=document.getElementById('btn_'+t); if(bb) bb.style.display='none'; });
+// QTF hamesha rahenge
+var bQ3=document.getElementById('btn_Question'); if(bQ3){ bQ3.style.display=''; bQ3.classList.remove('selected'); }
+var bT3=document.getElementById('btn_Tracking'); if(bT3){ bT3.style.display=''; bT3.classList.remove('selected'); }
+// Feedback Delivered wala rule same
+if(orderStatus && orderStatus.toLowerCase().indexOf('delivered')>=0){ var bF3=document.getElementById('btn_Feedback'); if(bF3) bF3.style.display=''; }
 document.getElementById('lockInfo').style.display='none';
 document.getElementById('msgBox').style.display='none';
 document.getElementById('savedBox').style.display='block';
-document.getElementById('savedBox').innerHTML='✅ '+selectedType+' Request Saved - Admin dekh lega<br><span style="font-size:11px;font-weight:normal">'+msg+'</span><br><span style="font-size:11px">⏰ Update: '+timeStr+'</span>';
+document.getElementById('savedBox').innerHTML='✅ '+sentType+' Request Saved - Admin dekh lega<br><span style="font-size:11px;font-weight:normal">'+msg+'</span><br><span style="font-size:11px">⏰ Update: '+timeStr+'</span>';
+// ✅ NEW - Send ke baad selectedType ko QTF ke liye khali karo taaki Question / Tracking kar sake
+selectedType='';
+isLocked=false;
 alert('✅ Request Saved - Admin ko dikh jayega\n⏰ '+timeStr);
 }
 function sendReqWAOnly(){
@@ -304,8 +338,6 @@ var msg=document.getElementById('inquiryMsg').value.trim()||('Mujhe is order me 
 var wa='*RESTRO FOR YOU - '+selectedType.toUpperCase()+' REQUEST*%0A%0AOrder ID: '+encodeURIComponent(orderId)+'%0AName: '+encodeURIComponent(name)+'%0AMobile: '+encodeURIComponent(mobile)+'%0A%0AMessage: '+encodeURIComponent(msg);
 window.open('https://wa.me/918769171078?text='+wa,'_blank');
 }
-// OLD SAVE V5: function toggleStars(){if(isNonRestroOrder)return;var el=document.getElementById('starBox');el.style.display=(el.style.display==='block')?'none':'block';}
-// NEW V6 - Feedback bhi Delivered ke baad hi khulega - pehle bina rok ke khulta tha, ab rok lagayi
 function toggleStars(){
   if(isNonRestroOrder) return;
   var isDel = (orderStatus && orderStatus.toLowerCase().indexOf('delivered') >= 0);
@@ -324,10 +356,15 @@ var msg='*RESTRO FOR YOU - FEEDBACK*%0A%0AOrder ID: '+encodeURIComponent(orderId
 window.open('https://wa.me/918769171078?text='+msg,'_blank');
 }
 </script>
-<!-- ✅ V6 UPDATE NOTE - OLD: <script src="inquiry-delivered-only.js"></script> yahan tha - NEW: Hata diya, kyunki Feedback wala kaam ab isi file ke andar hai. Dono rahenge to AI Help 2 baar dikhega. -->
-
+<!-- ✅ OLD CODE SAVE - customer-name-fix.js same hai -->
 <script src="customer-name-fix.js"></script>
-
+<!-- ✅ NEW UPDATE NOTE - OLD: yahan 3 file thi -->
+<!-- <script src="inquiry-persist-fix.js"></script> -->
+<!-- <script src="message-save-all-fix.js"></script> -->
+<!-- <script src="date-time-save-fix.js"></script> -->
+<!-- NEW: Teeno hata di, kyunki 6 duplicate box bana rahi thi. Ab sab kaam isi file ke andar hai. -->
+<!-- ✅ NEW UPDATE NOTE - OLD: <script src="inquiry-cleanup-fix.js"></script> / <script src="inquiry-cleanup-fix-v2.js"></script> -->
+<!-- NEW: Ye bhi hata di, kyunki ab hide wala kaam isi file ke andar hai. Alag file ki zaroorat nahi. -->
 
 </body>
 </html>
