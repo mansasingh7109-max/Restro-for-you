@@ -37,9 +37,14 @@ body{background:#fff8e1;min-height:100vh;padding-bottom:30px}
 .opt-btn.selected{border:2.5px solid #10b981;box-shadow:0 0 0 2px #d1fae5}
 .lock-info{display:none;background:#d1fae5;border:1.5px solid #10b981;border-radius:10px;padding:8px;text-align:center;font-weight:bold;color:#065f46;font-size:12px;margin:8px 0}
 .btn-change{background:#fff;border:1.5px solid #ff6a00;color:#ff6a00;padding:5px 12px;border-radius:20px;font-size:11px;font-weight:bold;cursor:pointer;margin-left:8px}
+/* ✅ NEW V5 - Delivered se pehle wala guide + AI Help Chat - OLD CODE SAFE */
+.guide-box{display:none;background:#fff3cd;border:1.5px solid #f59e0b;border-radius:10px;padding:10px;text-align:center;font-weight:bold;color:#92400e;font-size:12px;margin-bottom:10px;line-height:1.6}
+.ai-btn{position:fixed;bottom:20px;right:15px;z-index:999999;background:#7c3aed;color:#fff;border:none;padding:12px 16px;border-radius:25px;font-weight:700;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.3);cursor:pointer}
+.ai-box{display:none;position:fixed;bottom:70px;right:15px;z-index:999999;background:#fff;border:2px solid #7c3aed;border-radius:12px;padding:12px;width:280px;max-width:85vw;font-size:12px;box-shadow:0 8px 20px rgba(0,0,0,.3);line-height:1.6}
+.ai-close{width:100%;background:#eee;border:none;padding:8px;border-radius:8px;font-weight:700;cursor:pointer;margin-top:8px}
 </style>
 </head>
-<body>
+<>
 <div class="header">
 <button class="back-btn" onclick="history.back()">Back</button>
 <h1>Help / Inquiry - RESTRO FOR YOU</h1>
@@ -48,6 +53,9 @@ body{background:#fff8e1;min-height:100vh;padding-bottom:30px}
 <div id="warnBox" class="warn-box">⚠️ Ye order RESTRO FOR YOU ka nahi hai.<br>Santrajet ke order yahan nahi dikhenge.</div>
 <div id="mainBox">
 <div class="order-info" id="orderInfo">Loading...</div>
+
+<!-- ✅ OLD CODE SAVE + UPDATE V6 - Pehle likha tha "Question / Tracking / Feedback kar sakte ho" - Feedback hataya, ab sahi hai -->
+<div id="deliveredGuide" class="guide-box">⏳ Order abhi Delivered nahi hua hai.<br>Return / Refund / Exchange / Feedback Delivered ke baad hi khulega.<br>Abhi aap Question / Tracking kar sakte ho.</div>
 
 <!-- ✅ OLD CODE SAVE - purane button same hain, kuch hataya nahi -->
 <!-- ✅ NEW - har button ko id di hai taaki lock kar sake - onclick same hai -->
@@ -66,7 +74,7 @@ body{background:#fff8e1;min-height:100vh;padding-bottom:30px}
 <div style="font-weight:bold;color:#ff6a00" id="msgTitle">💰 Refund Request</div>
 <textarea id="inquiryMsg" class="msg-input" placeholder="Yahan likho - jaise: Size chhota hai, Refund chahiye..."></textarea>
 <button onclick="sendReqFinal()" style="width:100%;padding:12px;background:#10b981;color:#fff;border:none;border-radius:10px;font-weight:bold;margin-top:8px;cursor:pointer">✅ Send Request - Admin ko jayega</button>
-<button onclick="sendReqWAOnly()" style="width:100%;padding:10px;background:#25D366;color:#fff;border:none;border-radius:10px;font-weight:bold;margin-top:6px;cursor:pointer">📲 WhatsApp bhi bhejo</button>
+<button onclick="sendReqWAOnly()" style="width:100%;padding:10px;background:#25D366;color:#fff;border:none;border-radius:10px;font-weight:bold;margin-top:6px;cursor:pointer">📲 【entity-WhatsApp¦canonical_name=WhatsApp】 bhi bhejo</button>
 <div style="font-size:11px;color:#666;text-align:center;margin-top:6px">Send dabate hi Firebase + Admin me save ho jayega</div>
 </div>
 
@@ -79,12 +87,22 @@ body{background:#fff8e1;min-height:100vh;padding-bottom:30px}
 <button class="star-btn" id="st4" onclick="sendStar(4)">⭐</button>
 <button class="star-btn" id="st5" onclick="sendStar(5)">⭐</button>
 </div>
-<div style="font-size:11px;color:#888;margin-top:6px">Star dabate hi WhatsApp khul jayega</div>
+<div style="font-size:11px;color:#888;margin-top:6px">Star dabate hi 【entity-WhatsApp¦canonical_name=WhatsApp】 khul jayega</div>
 </div>
-<div class="note">Pehle option dabao → Message likho → Send dabao<br>Admin ko Firebase me dikh jayega + WhatsApp bhi jayega</div>
+<div class="note">Pehle option dabao → Message likho → Send dabao<br>Admin ko Firebase me dikh jayega + 【entity-WhatsApp¦canonical_name=WhatsApp】 bhi jayega</div>
 <div id="savedBox" style="display:none;background:#d1fae5;border:2px solid #10b981;border-radius:12px;padding:12px;text-align:center;font-weight:bold;color:#065f46;margin-top:10px">✅ Request Saved - Admin dekh lega</div>
 </div>
 </div>
+
+<!-- ✅ NEW V5 - AI HELP CHAT - HAMESHA DIKHEGA -->
+<button class="ai-btn" onclick="toggleAiHelp()">🤖 AI Help Chat</button>
+<div id="aiHelpBox" class="ai-box">
+<div style="font-weight:bold;color:#7c3aed">🤖 AI Help - Guide</div>
+<div id="aiHelpMsg" style="margin-top:8px">Loading...</div>
+<div style="margin-top:8px"><b>Guide:</b><br>1. Pehle option dabao<br>2. Message likho<br>3. Send dabao<br>Admin ko Firebase + 【entity-WhatsApp¦canonical_name=WhatsApp】 pe jayega.</div>
+<button class="ai-close" onclick="toggleAiHelp()">❌ Band Karo</button>
+</div>
+
 <script>
 var q=new URLSearchParams(location.search);
 var orderId=q.get('orderId')||'';
@@ -95,6 +113,8 @@ var name='';
 /* ✅ NEW - LOCK FLAG - ek baar chuna to baaki band */
 var isLocked=false;
 var isSent=false;
+/* ✅ NEW V5 - Order ka Status - Delivered hai ya nahi ye isi se pata chalega */
+var orderStatus='Pending';
 try{mobile=localStorage.getItem('restro_mobile')||localStorage.getItem('customer_mobile')||'';}catch(e){}
 try{name=localStorage.getItem('popup_name')||localStorage.getItem('customer_name')||'';}catch(e){}
 /* ================= OLD CODE BACKUP - Firebase connection - Admin se judi hui =================
@@ -106,11 +126,100 @@ if(isNonRestroOrder){
 document.getElementById('warnBox').style.display='block';
 document.getElementById('mainBox').style.display='none';
 }else{
-document.getElementById('orderInfo').innerHTML='📦 <b>Order ID:</b> '+(orderId||'-')+'<br>👤 <b>Name:</b> '+(name||'Customer')+'<br>📱 <b>Mobile:</b> '+(mobile||'-');
+// OLD SAVE: document.getElementById('orderInfo').innerHTML='📦 <b>Order ID:</b> '+(orderId||'-')+'<br>👤 <b>Name:</b> '+(name||'Customer')+'<br>📱 <b>Mobile:</b> '+(mobile||'-');
+// NEW V5: Status bhi dikhega taaki Customer ko pata chale Delivered hua ya nahi
+document.getElementById('orderInfo').innerHTML='📦 <b>Order ID:</b> '+(orderId||'-')+'<br>👤 <b>Name:</b> '+(name||'Customer')+'<br>📱 <b>Mobile:</b> '+(mobile||'-')+'<br>📍 <b>Status:</b> <span id="statusText">Loading...</span>';
 }
+
+/* ✅ NEW V6 - ORDER STATUS NIKALO - UPDATE: Feedback bhi ab Delivered pe hi dikhega */
+// OLD SAVE V5:
+// function applyDeliveredRule(){ ... btn_Feedback hamesha dikhta tha ... }
+// NEW V6: btn_Feedback ko bhi Return / Refund / Exchange wali list me daal diya
+function applyDeliveredRule(){
+  var isDelivered = (orderStatus && orderStatus.toLowerCase().indexOf('delivered') >= 0);
+  // Return / Refund / Exchange / Feedback - sirf Delivered pe dikhega
+  var bR = document.getElementById('btn_Return');
+  var bRe = document.getElementById('btn_Refund');
+  var bE = document.getElementById('btn_Exchange');
+  var bF = document.getElementById('btn_Feedback');
+  if(bR) bR.style.display = isDelivered ? '' : 'none';
+  if(bRe) bRe.style.display = isDelivered ? '' : 'none';
+  if(bE) bE.style.display = isDelivered ? '' : 'none';
+  if(bF) bF.style.display = isDelivered ? '' : 'none';
+  // Question / Tracking - HAMESHA dikhega
+  var bQ = document.getElementById('btn_Question');
+  var bT = document.getElementById('btn_Tracking');
+  if(bQ) bQ.style.display = '';
+  if(bT) bT.style.display = '';
+  // Guide box - Delivered nahi hai to dikhega, Delivered hai to chhup jayega
+  var g = document.getElementById('deliveredGuide');
+  if(g) g.style.display = isDelivered ? 'none' : 'block';
+  // Status text update
+  var st = document.getElementById('statusText');
+  if(st) st.innerText = orderStatus;
+  // AI Help ka message bhi Status ke hisaab se badlo
+  updateAiHelpMsg();
+}
+function loadOrderStatus(){
+  if(!orderId || isNonRestroOrder) return;
+  // Pehle chhupao, Status aate hi sahi wala dikhega
+  applyDeliveredRule();
+  try{
+    db.collection('orders').doc(orderId).onSnapshot(function(doc){
+      if(doc.exists){
+        var d = doc.data() || {};
+        orderStatus = d.status || d.orderStatus || 'Pending';
+        applyDeliveredRule();
+      }
+    }, function(){});
+  }catch(e){}
+  // Agar 2 sec me Firebase se na aaye to restro_orders se try karo
+  setTimeout(function(){
+    if(orderStatus === 'Pending'){
+      try{
+        db.collection('restro_orders').doc(orderId).get().then(function(doc){
+          if(doc.exists){
+            var d2 = doc.data() || {};
+            if(d2.status){ orderStatus = d2.status; applyDeliveredRule(); }
+          }
+        });
+      }catch(e){}
+    }
+  }, 2000);
+}
+loadOrderStatus();
+
+/* ✅ NEW V5 - AI HELP CHAT - HAMESHA GUIDE KAREGA - V6 UPDATE: Feedback bhi Delivered wala likha */
+// OLD SAVE V5: el.innerHTML = '... Ab aap <b>Return / Refund / Exchange</b> kar sakte ho ... Abhi aap <b>Question / Tracking / Feedback</b> kar sakte ho.'
+// NEW V6: Feedback ko Delivered wali list me daal diya
+function updateAiHelpMsg(){
+  var el = document.getElementById('aiHelpMsg');
+  if(!el) return;
+  var isDelivered = (orderStatus && orderStatus.toLowerCase().indexOf('delivered') >= 0);
+  if(isDelivered){
+    el.innerHTML = 'Aapka Order <b>Delivered</b> ho gaya hai. ✅<br>Ab aap <b>Return / Refund / Exchange / Feedback</b> kar sakte ho.<br>Upar se option dabao → Message likho → Send dabao.';
+  } else {
+    el.innerHTML = 'Aapka Order abhi <b>'+orderStatus+'</b> hai.<br>Delivery se pehle <b>Return / Refund / Exchange / Feedback nahi</b> hoga.<br>Abhi aap <b>Question / Tracking</b> kar sakte ho.';
+  }
+}
+function toggleAiHelp(){
+  var box = document.getElementById('aiHelpBox');
+  if(!box) return;
+  if(box.style.display === 'block'){ box.style.display = 'none'; }
+  else { updateAiHelpMsg(); box.style.display = 'block'; }
+}
+
 /* ✅ NEW - EK BAAR ME EK FIX - LOCK FUNCTION - OLD selectReq SAME HAI, SIRF LOCK ADD KIYA */
 function selectReq(type){
 if(isNonRestroOrder)return;
+/* ✅ NEW V5 - Delivered se pehle Return / Refund / Exchange dabaya to roko */
+if((type==='Return' || type==='Refund' || type==='Exchange')){
+  var isDel = (orderStatus && orderStatus.toLowerCase().indexOf('delivered') >= 0);
+  if(!isDel){
+    alert('⚠️ Order abhi '+orderStatus+' hai.\nReturn / Refund / Exchange Delivered ke baad hi hoga.\nAbhi aap Question / Tracking kar sakte ho.');
+    return;
+  }
+}
 if(isSent){ alert('✅ Aapki '+selectedType+' Request already bhej di gayi hai. Dobara nahi bhej sakte.'); return; }
 if(isLocked && type!==selectedType){ alert('⚠️ Aapne pehle hi '+selectedType+' chuna hai.\nBaaki option lock hai.\nChange karna hai to upar ✏️ Change karo dabao.'); return; }
 selectedType=type;
@@ -137,9 +246,12 @@ isLocked=false; selectedType='';
   var b=document.getElementById('btn_'+t);
   if(b){ b.classList.remove('locked'); b.classList.remove('selected'); }
 });
+// OLD SAVE: document.getElementById('lockInfo').style.display='none';
+// NEW V5: Change ke baad Delivered wala rule wapas lagao, taaki galat option na dikhe
 document.getElementById('lockInfo').style.display='none';
 document.getElementById('msgBox').style.display='none';
 document.getElementById('inquiryMsg').value='';
+applyDeliveredRule();
 alert('🔓 Lock khul gaya. Ab dobara 1 option chun sakte ho.');
 }
 // ✅ OLD CODE - sendReq abhi bhi hai, purana WhatsApp wala - delete nahi kiya
@@ -178,7 +290,6 @@ try{ await db.collection('inquiries').add({orderId:orderId,...data}); }catch(e){
 var waMsg = '*RESTRO FOR YOU - '+selectedType.toUpperCase()+' REQUEST*%0A%0AOrder ID: '+encodeURIComponent(orderId)+'%0AName: '+encodeURIComponent(name)+'%0AMobile: '+encodeURIComponent(mobile)+'%0A%0AType: '+encodeURIComponent(selectedType)+'%0AMessage: '+encodeURIComponent(msg)+'%0A%0A⏰ Update: '+encodeURIComponent(timeStr);
 window.open('https://wa.me/918769171078?text='+waMsg,'_blank');
 
-  
 /* ✅ NEW - SEND KE BAAD FULL LOCK - ab Change bhi nahi hoga */
 isSent=true;
 document.getElementById('lockInfo').style.display='none';
@@ -193,7 +304,18 @@ var msg=document.getElementById('inquiryMsg').value.trim()||('Mujhe is order me 
 var wa='*RESTRO FOR YOU - '+selectedType.toUpperCase()+' REQUEST*%0A%0AOrder ID: '+encodeURIComponent(orderId)+'%0AName: '+encodeURIComponent(name)+'%0AMobile: '+encodeURIComponent(mobile)+'%0A%0AMessage: '+encodeURIComponent(msg);
 window.open('https://wa.me/918769171078?text='+wa,'_blank');
 }
-function toggleStars(){if(isNonRestroOrder)return;var el=document.getElementById('starBox');el.style.display=(el.style.display==='block')?'none':'block';}
+// OLD SAVE V5: function toggleStars(){if(isNonRestroOrder)return;var el=document.getElementById('starBox');el.style.display=(el.style.display==='block')?'none':'block';}
+// NEW V6 - Feedback bhi Delivered ke baad hi khulega - pehle bina rok ke khulta tha, ab rok lagayi
+function toggleStars(){
+  if(isNonRestroOrder) return;
+  var isDel = (orderStatus && orderStatus.toLowerCase().indexOf('delivered') >= 0);
+  if(!isDel){
+    alert('⚠️ Order abhi '+orderStatus+' hai.\nFeedback / Rating Delivered ke baad hi de sakte ho.\nAbhi aap Question / Tracking kar sakte ho.');
+    return;
+  }
+  var el=document.getElementById('starBox');
+  el.style.display=(el.style.display==='block')?'none':'block';
+}
 function sendStar(n){
 if(isNonRestroOrder)return;
 for(var i=1;i<=5;i++){document.getElementById('st'+i).className='star-btn'+(i<=n?' lit':'');}
@@ -202,5 +324,10 @@ var msg='*RESTRO FOR YOU - FEEDBACK*%0A%0AOrder ID: '+encodeURIComponent(orderId
 window.open('https://wa.me/918769171078?text='+msg,'_blank');
 }
 </script>
+<!-- ✅ V6 UPDATE NOTE - OLD: <script src="inquiry-delivered-only.js"></script> yahan tha - NEW: Hata diya, kyunki Feedback wala kaam ab isi file ke andar hai. Dono rahenge to AI Help 2 baar dikhega. -->
+
+<script src="customer-name-fix.js"></script>
+
+
 </body>
 </html>
