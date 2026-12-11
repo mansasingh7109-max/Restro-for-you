@@ -255,7 +255,7 @@ function fixOtpBoxes(){
       if(txt.indexOf("OTP Sent by Restro") >= 0 || (txt.indexOf("OTP Sent") >= 0 && txt.indexOf("Restro") >= 0)){
         var m1 = txt.match(/(\d{4,6})/);
         var code1 = m1 ? m1[1] : "";
-        el.innerText = "OTP Saved by Admin - " + code1;
+        el.innerText = "OTP Sent  By RESTRO FOR YOU Whatsapp " + code1;
         el.style.display = "block";
         el.style.background = "#fff3cd";
         el.style.padding = "8px";
@@ -267,7 +267,7 @@ function fixOtpBoxes(){
       if(txt.indexOf("Added OTP by User") >= 0 || txt.indexOf("OTP by User") >= 0){
         var m2 = txt.match(/(\d{4,6})/);
         var code2 = m2 ? m2[1] : "";
-        el.innerText = "OTP Saved by Customer - " + code2;
+        el.innerText = " Customer will get soon update " + code2;
         el.style.display = "block";
         el.style.background = "#dcfce7";
         el.style.padding = "8px";
@@ -276,7 +276,7 @@ function fixOtpBoxes(){
         el.style.fontWeight = "700";
         el.style.textAlign = "center";
       }
-      if(txt.indexOf("OTP Saved by Admin") >= 0 || txt.indexOf("OTP Saved by Customer") >= 0){
+      if(txt.indexOf("Sent on Restro for you Whatsapp") >= 0 || txt.indexOf("OTP Saved by Customer") >= 0){
         el.style.display = "block";
       }
     }
