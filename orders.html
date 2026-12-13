@@ -689,6 +689,54 @@ document.getElementById('addrPopupOverlay').addEventListener('click',function(e)
 })();
 </script>
   
- 
+
+
+<script>
+// ✅ PROFILE 0 ORDERS DIRECT FIX - Naam ke aage wala 0 seedha screen pe badlega
+(function(){
+  if(window._profileZeroFixed) return; window._profileZeroFixed = true;
+
+  function getRealCount(){
+    // Sabse pakki ginti - upar wali patti se lo, jo sahi 140 dikha rahi hai
+    var bar = document.getElementById('statusBar');
+    if(bar){
+      var m = (bar.textContent || '').match(/(\d+)\s*Orders/i);
+      if(m) return parseInt(m[1], 10);
+    }
+    if(window.allOrders && window.allOrders.length) return window.allOrders.length;
+    return 0;
+  }
+
+  function fixProfileZero(){
+    var count = getRealCount();
+    if(!count) return;
+    // Poore page me wo jagah dhoondo jahan "Naam - 0 Orders" likha hai
+    var all = document.querySelectorAll('b, div, span, h3, h4');
+    for(var i=0;i<all.length;i++){
+      var el = all[i];
+      // Sirf wahi line jisme naam ke aage Orders likha hai
+      if(el.children.length === 0 && /- \d+ Orders/.test(el.textContent || '')){
+        var oldTxt = el.textContent;
+        var newTxt = oldTxt.replace(/- \d+ Orders/, '- ' + count + ' Orders');
+        if(oldTxt !== newTxt) el.textContent = newTxt;
+      }
+      // Agar b ke andar naam hai to usko bhi check karo
+      if(el.tagName === 'B' && /Orders/.test(el.textContent || '')){
+        var t = el.textContent;
+        if(/- \d+ Orders/.test(t)){
+          el.textContent = t.replace(/- \d+ Orders/, '- ' + count + ' Orders');
+        }
+      }
+    }
+  }
+
+  // Har 1 second me check karo - Profile jab bhi 0 likhega, hum turant 140 kar denge
+  setInterval(fixProfileZero, 1000);
+  setTimeout(fixProfileZero, 500);
+  setTimeout(fixProfileZero, 2000);
+  setTimeout(fixProfileZero, 4000);
+})();
+</script>
+  
 </body>
 </html>
