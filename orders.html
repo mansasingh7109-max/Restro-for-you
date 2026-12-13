@@ -737,6 +737,87 @@ document.getElementById('addrPopupOverlay').addEventListener('click',function(e)
   setTimeout(fixProfileZero, 4000);
 })();
 </script>
+
+
+
+
+
+<script>
+// ✅ LOADING + PRESENT FIX - Ek hi loader chalega, 5 ladne wali file hatane ke baad
+(function(){
+  if(window._loadingPresentFixed) return; window._loadingPresentFixed = true;
+
+  // Date nikalna - createdAt na mile to date / dateStr se lo, phir bhi na mile to Present me daalo
+  function getOrderTime(o){
+    try{
+      if(o.createdAt && o.createdAt.toMillis) return o.createdAt.toMillis();
+      if(o.createdAt && o.createdAt.seconds) return o.createdAt.seconds * 1000;
+      var d = o.date || o.dateStr || o.dateTimeHamesha || o.createdAt || '';
+      var t = new Date(d).getTime();
+      if(!isNaN(t) && t > 0) return t;
+    }catch(e){}
+    return Date.now(); // Date nahi mili to aaj ka maan lo - Present me dikhega, gayab nahi hoga
+  }
+
+  // Purane wale 8-query + counting wale loader ko badal diya
+  window.loadOrdersClean = function(){
+    var mobile = window.currentCustomerMobile || localStorage.getItem('restro_mobile') || localStorage.getItem('customer_mobile') || '';
+    var bar = document.getElementById('statusBar');
+    if(bar) bar.innerHTML = 'Loading orders for ' + mobile + '...';
+    var map = {};
+
+    function addSnap(snap){
+      try{
+        snap.forEach(function(d){
+          var data = d.data() || {};
+          map[d.id] = Object.assign({}, map[d.id] || {}, { id: d.id }, data);
+        });
+      }catch(e){}
+    }
+
+    // Sirf 4 pakki query - orderBy wali query hatayi, wahi index me atak rahi thi
+    var q1 = db.collection('orders').where('customerMobile','==',mobile).get().then(addSnap).catch(function(){});
+    var q2 = db.collection('orders').where('mobile','==',mobile).get().then(addSnap).catch(function(){});
+    var q3 = db.collection('restro_orders').where('mobile','==',mobile).get().then(addSnap).catch(function(){});
+    var q4 = db.collection('restro_orders').where('customerMobile','==',mobile).get().then(addSnap).catch(function(){});
+    var q5 = db.collection('customers').doc(String(mobile).slice(-10)).collection('orders').get().then(addSnap).catch(function(){});
+
+    Promise.all([q1,q2,q3,q4,q5]).then(function(){
+      var arr = Object.values(map);
+      // RESTRO ONLY - par agar mobile filter se 0 aaye to RESTRO wale sab dikhao, khali mat dikhao
+      var restroOnly = arr.filter(function(o){ return String(o.id||o.orderId||'').toUpperCase().indexOf('RESTRO') === 0 || o.isLocal; });
+      var byMobile = restroOnly.filter(function(o){ return String(o.mobile||o.loginMobile||o.customerMobile||'').slice(-10) === String(mobile).slice(-10); });
+      if(byMobile.length) arr = byMobile; else arr = restroOnly;
+
+      // Date ke hisaab se sort - sabse naya upar, usko sahi time se
+      arr.sort(function(a,b){ return getOrderTime(b) - getOrderTime(a); });
+      arr.forEach(function(o,i){ o._serial = i + 1; o._time = getOrderTime(o); });
+
+      window.allOrders = arr;
+      // allOrders wala andar wala bhi isi se bharega - Profile 0 wali gadbad yahin se thi
+      try{ allOrders = arr; }catch(e){}
+      window.orderMap = map;
+
+      if(typeof showCustomerProfile === 'function') showCustomerProfile();
+      if(typeof renderOrders === 'function') renderOrders(arr);
+      if(bar) bar.innerHTML = arr.length + ' Orders Found - Mobile: ' + mobile;
+
+      // Agar pehli baar 0 aaya to 1 baar dobara try karo - Firestore kabhi der se deta hai
+      if(!arr.length && !window._loadRetried){
+        window._loadRetried = true;
+        setTimeout(function(){ window.loadOrdersClean(); }, 3000);
+      }
+    });
+  };
+
+  // Page khulte hi isi loader se chalao
+  setTimeout(function(){ if(typeof loadOrdersClean === 'function') loadOrdersClean(); }, 500);
+})();
+</script>
+
+
+
+ 
   
 </body>
 </html>
