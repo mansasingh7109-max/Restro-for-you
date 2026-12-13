@@ -628,6 +628,66 @@ document.getElementById('addrPopupOverlay').addEventListener('click',function(e)
 
 <script src="restro-follow-yellow.js"></script>
 
+
+
+
+
+
+<script>
+// ✅ ORDER COUNTING FIX - Profile 0 Orders + Serial ulta + Present/Past counting sahi hoga
+(function(){
+  if(window._countFixDone) return; window._countFixDone = true;
+
+  // 1. Profile wala counting - hamesha asli Orders ki ginti se lo, khali wale se nahi
+  var oldShowProfile = window.showCustomerProfile;
+  window.showCustomerProfile = function(){
+    try{
+      // allOrders ko pehle window wale se sync karo - yahi 0 wali gadbad thi
+      var realList = window.allOrders || [];
+      // Agar abhi Orders aaye nahi hain to Profile ko 0 mat likho, purana hi rehne do
+      if(!realList.length) return;
+      // Serial dobara sahi karo - sabse naya = #1, usse purana = #2
+      // Pehle date ke hisaab se sort karo, fir serial lagao
+      var sorted = realList.slice().sort(function(a,b){
+        var ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : new Date(a.date||0).getTime() || 0;
+        var tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : new Date(b.date||0).getTime() || 0;
+        return tb - ta;
+      });
+      sorted.forEach(function(o, i){
+        o._serial = i + 1; // #1 = sabse naya
+      });
+      // Abhi purana wala Profile function chalao - ab isko sahi ginti milegi
+      if(oldShowProfile) oldShowProfile();
+    }catch(e){}
+  };
+
+  // 2. Orders banne ke baad Profile dobara update karo - taaki 140 hi dikhe, 0 nahi
+  if(window.renderOrders && !window.renderOrders._countWrapped){
+    var oldRender = window.renderOrders;
+    window.renderOrders = function(orders){
+      var list = orders || window.allOrders || [];
+      // Counting yahin pakki karo
+      window.allOrders = list;
+      var r = oldRender.apply(this, arguments);
+      try{ setTimeout(function(){ if(window.showCustomerProfile) window.showCustomerProfile(); }, 300); }catch(e){}
+      return r;
+    };
+    window.renderOrders._countWrapped = true;
+  }
+
+  // 3. Status bar wali ginti bhi isi se milao - 140 Found + Profile 140 = dono same
+  setTimeout(function(){
+    try{
+      var list = window.allOrders || [];
+      if(list.length){
+        var bar = document.getElementById('statusBar');
+        if(bar) bar.innerHTML = list.length + ' Orders Found - Mobile: ' + (window.currentCustomerMobile || localStorage.getItem('restro_mobile') || '');
+        if(window.showCustomerProfile) window.showCustomerProfile();
+      }
+    }catch(e){}
+  }, 2000);
+})();
+</script>
   
  
 </body>
