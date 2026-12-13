@@ -441,10 +441,186 @@ document.getElementById('addrPopupOverlay').addEventListener('click',function(e)
 
 
 
+<script>
+// ✅ OTP MATCH FIX - Admin wala OTP se milega tabhi Saved hoga - Koi bhi OTP nahi chalega
+(function(){
+  if(window._otpMatchFixed) return; window._otpMatchFixed = true;
+
+  // 1. Asli Admin OTP nikalo - adminOTP pehle, fir admin ne bheja hua otp
+  function getAdminOTP(o){
+    if(!o) return '';
+    return String(o.adminOTP || o.adminOtp || o.adminOTPSaved || '').trim();
+  }
+
+  // 2. Customer OTP - Admin se milao, tabhi Save karo - purane verifyOTP ko badal diya
+  window.verifyOTP = function(id){
+    var input = document.getElementById('order_otp_'+id);
+    var otp = input ? input.value.trim() : '';
+    if(otp.length !== 6){ alert('6 digit OTP likho'); return; }
+    var order = (window.allOrders||[]).find(function(x){ return x.id===id || x.orderId===id; }) || {};
+    var adminOTP = getAdminOTP(order);
+
+    // Admin ne abhi OTP bheja hi nahi - Save mat karo
+    if(!adminOTP){
+      alert('⏳ Restro ne abhi OTP nahi bheja hai - 【entity-WhatsApp¦canonical_name=WhatsApp】 pe OTP aane ka wait karo');
+      return;
+    }
+    // Admin wale se mila nahi - Save mat karo
+    if(otp !== adminOTP){
+      alert('❌ Galat OTP hai - 【entity-WhatsApp¦canonical_name=WhatsApp】 me Restro ne jo OTP bheja hai, wahi dalo');
+      if(input){ input.value=''; input.focus(); }
+      return;
+    }
+
+    // Mil gaya - abhi Save karo
+    var login = order.loginMobile || order.customerMobile || order.mobile || window.currentCustomerMobile || '';
+    var nowStr = new Date().toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
+    var upd = { otp: adminOTP, customerOTP: otp, otpSavedByCustomer: true, otpMatched: true, otpSaveTime: nowStr, verifiedAt: Date.now() };
+    var p1 = db.collection('orders').doc(id).update(upd).catch(function(){});
+    var p2 = db.collection('restro_orders').doc(id).update(upd).catch(function(){});
+    var p3 = db.collection('customers').doc(String(login).slice(-10)).collection('orders').doc(id).update(upd).catch(function(){});
+    Promise.all([p1,p2,p3]).then(function(){
+      alert('✅ OTP Matched - WhatsApp Order OTP Saved');
+      if(typeof loadOrdersClean === 'function') loadOrdersClean();
+    });
+  };
+
+  // 3. Button wala naam bhi isi ko bulayega
+  window.saveCustomerOTP = function(id, otpVal){
+    var v = (otpVal||'').toString().trim();
+    var input = document.getElementById('order_otp_'+id);
+    if(v && input) input.value = v;
+    return window.verifyOTP(id);
+  };
+
+  // 4. Box kab dikhega - Admin ne bheja tabhi dalne wala box, nahi bheja to Wait wala likha aayega
+  function fixOtpBoxes(){
+    (window.allOrders||[]).forEach(function(o){
+      var id = o.id || o.orderId; if(!id) return;
+      var adminOTP = getAdminOTP(o);
+      var box = document.getElementById('mainOtpBox_'+id);
+      if(!box) return;
+      // Pehle se Saved hai to kuch mat karo
+      if(o.otpSavedByCustomer === true) return;
+      if(!adminOTP){
+        // Admin ne nahi bheja - dalne wala box chhupao, Wait likho
+        box.style.display = 'none';
+        var oldWait = document.getElementById('waitOtp_'+id);
+        if(!oldWait){
+          var w = document.createElement('div');
+          w.id = 'waitOtp_'+id;
+          w.style.cssText = 'background:#fff7ed;border:1.5px solid #ff6a00;border-radius:8px;padding:8px;margin:6px auto;max-width:360px;text-align:center;font-weight:bold;color:#9a3412;font-size:11px';
+          w.innerText = '⏳ Restro se OTP ka wait karo - WhatsApp pe aayega, tabhi yahan dalna';
+          box.parentElement.insertBefore(w, box);
+        }
+      } else {
+        // Admin ne bhej diya - dalne wala box dikhao, Wait hatado
+        var w2 = document.getElementById('waitOtp_'+id);
+        if(w2) w2.remove();
+        // Sirf Pending wale pe dikhao, baaki pe chhupao
+        var st = String(o.status||'Pending').toLowerCase();
+        if(st.indexOf('cancel') === -1) box.style.display = 'block';
+      }
+    });
+  }
+
+  // 5. Orders banne ke baad har baar ye check chalega
+  if(window.renderOrders && !window.renderOrders._otpMatchWrapped){
+    var oldRender = window.renderOrders;
+    window.renderOrders = function(){
+      var r = oldRender.apply(this, arguments);
+      try{ setTimeout(fixOtpBoxes, 300); }catch(e){}
+      return r;
+    };
+    window.renderOrders._otpMatchWrapped = true;
+  }
+  setTimeout(fixOtpBoxes, 1500);
+})();
+</script>
+
+
+
+<script>
+// ✅ STATUS FOLLOW FIX - Admin wala status Orders me live follow hoga - Reload ki zaroorat nahi
+(function(){
+  if(window._statusFollowFixed) return; window._statusFollowFixed = true;
+
+  function getMobile(){
+    return window.currentCustomerMobile || localStorage.getItem('restro_mobile') || localStorage.getItem('customer_mobile') || '';
+  }
+
+  // Ek order ka status badlo - bina poora page dobara banaye
+  function updateOneOrderStatus(id, newStatus, yellowTime){
+    if(!id || !newStatus) return;
+    var found = false;
+    (window.allOrders||[]).forEach(function(o){
+      if(o.id === id || o.orderId === id){
+        o.status = newStatus;
+        o.yellowStatus = newStatus;
+        if(yellowTime) o.yellowTime = yellowTime;
+        found = true;
+      }
+    });
+    if(!found) return;
+    // Card ke andar wala Status badge turant badlo
+    // Card dobara banane se OTP box gayab nahi hoga, isliye poora render dobara karo
+    try{
+      if(typeof renderOrders === 'function') renderOrders(window.allOrders);
+    }catch(e){}
+  }
+
+  function startLiveFollow(){
+    var mobile = getMobile();
+    if(!mobile || !window.db || !window.db.collection) return;
+    if(window._statusLiveStarted) return; window._statusLiveStarted = true;
+
+    // 1. orders collection suno
+    try{
+      db.collection('orders').where('customerMobile','==',mobile).onSnapshot(function(snap){
+        var changed = false;
+        snap.forEach(function(d){
+          var data = d.data() || {};
+          var st = data.yellowStatus || data.status || '';
+          if(st) { updateOneOrderStatus(d.id, st, data.yellowTime || data.lastStatusTime || ''); changed = true; }
+        });
+      });
+    }catch(e){}
+    // 2. restro_orders collection suno
+    try{
+      db.collection('restro_orders').where('mobile','==',mobile).onSnapshot(function(snap){
+        snap.forEach(function(d){
+          var data = d.data() || {};
+          var st = data.yellowStatus || data.status || '';
+          if(st) updateOneOrderStatus(d.id, st, data.yellowTime || data.lastStatusTime || '');
+        });
+      });
+    }catch(e){}
+    // 3. Customer ki apni ID wali jagah suno - sabse pakki jagah
+    try{
+      db.collection('customers').doc(String(mobile).slice(-10)).collection('orders').onSnapshot(function(snap){
+        snap.forEach(function(d){
+          var data = d.data() || {};
+          var st = data.yellowStatus || data.status || '';
+          if(st) updateOneOrderStatus(d.id, st, data.yellowTime || data.lastStatusTime || '');
+        });
+      });
+    }catch(e){}
+  }
+
+  // Page khulte hi 2 second baad live sunna shuru karo
+  setTimeout(startLiveFollow, 2000);
+  // Agar mobile baad me set ho to dobara try karo
+  setTimeout(startLiveFollow, 5000);
+})();
+</script>
+  
+  
+
 <script src="fastorderprocess.js"></script>
 <script src="real-order-only.js"></script>
 <script src="orders-feedback-delivered-only.js"></script>
-<script src="orders-otp-fix.js"></script>
+
+  
 <script src="inquiry-persist-fix.js"></script>
 <script src="status-follow-save.js"></script>
 <script src="restro-master-fix.js"></script>
@@ -453,12 +629,6 @@ document.getElementById('addrPopupOverlay').addEventListener('click',function(e)
 <script src="restro-follow-yellow.js"></script>
 
   
-
-
-
-
-
-
-  
+ 
 </body>
 </html>

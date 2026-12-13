@@ -203,6 +203,168 @@ if(isNew){ setTimeout(function(){ var el=document.querySelector('.just-updated')
 }
 window.addEventListener('load',load);
 </script>
+
+
+
+
+
+<script>
+// ✅ TRACKING NEW ORDER FOLLOW FIX - Admin ka status chahe kisi bhi jagah save ho, Tracking me follow hoga
+(function(){
+  if(window._trackingNewFollowFixed) return; window._trackingNewFollowFixed = true;
+
+  function getOid(){
+    var p = new URLSearchParams(location.search);
+    return p.get('orderId') || p.get('id') || '';
+  }
+  function getMobile(){
+    return localStorage.getItem('restro_mobile') || localStorage.getItem('customer_mobile') || localStorage.getItem('mobile') || '';
+  }
+
+  // New wali jagah se status aaya to orders wali jagah me copy karo - taaki Tracking ka purana onSnapshot chal jaye
+  function syncToOrders(newStatus){
+    var oid = getOid();
+    if(!oid || !newStatus) return;
+    // Agar pehle se wahi status hai to dobara mat likho - hang nahi hoga
+    if(window.lastStatus === newStatus) return;
+    try{
+      db.collection('orders').doc(oid).update({ status: newStatus, yellowStatus: newStatus, lastStatusTime: Date.now() }).catch(function(){});
+    }catch(e){}
+  }
+
+  function listenOtherPlaces(){
+    var oid = getOid(); if(!oid) return;
+    if(!window.db) return;
+
+    // 1. restro_orders - New Restro order yahin banta hai
+    try{
+      db.collection('restro_orders').doc(oid).onSnapshot(function(d){
+        if(!d.exists) return;
+        var s = (d.data()||{}).yellowStatus || (d.data()||{}).status || '';
+        if(s) syncToOrders(s);
+      });
+    }catch(e){}
+
+    // 2. santra_orders - Santra wala order yahan ho to
+    try{
+      db.collection('santra_orders').doc(oid).onSnapshot(function(d){
+        if(!d.exists) return;
+        var s = (d.data()||{}).yellowStatus || (d.data()||{}).status || '';
+        if(s) syncToOrders(s);
+      });
+    }catch(e){}
+
+    // 3. customers/{mobile}/orders - Customer ki apni ID wali jagah - sabse pakki
+    try{
+      var m = getMobile();
+      if(m){
+        db.collection('customers').doc(String(m).slice(-10)).collection('orders').doc(oid).onSnapshot(function(d){
+          if(!d.exists) return;
+          var s = (d.data()||{}).yellowStatus || (d.data()||{}).status || '';
+          if(s) syncToOrders(s);
+        });
+      }
+    }catch(e){}
+
+    // 4. Har 5 second me ek baar check - agar onSnapshot chhoote to bhi pakad lega
+    setInterval(function(){
+      var oid2 = getOid(); if(!oid2) return;
+      db.collection('restro_orders').doc(oid2).get().then(function(d){
+        if(!d.exists) return;
+        var s = (d.data()||{}).yellowStatus || (d.data()||{}).status || '';
+        if(s) syncToOrders(s);
+      }).catch(function(){});
+    }, 5000);
+  }
+
+  setTimeout(listenOtherPlaces, 1500);
+})();
+</script>
+
+
+
+
+
+  
+<script>
+// ✅ STATUS FOLLOW FIX - Admin wala status Orders me live follow hoga - Reload ki zaroorat nahi
+(function(){
+  if(window._statusFollowFixed) return; window._statusFollowFixed = true;
+
+  function getMobile(){
+    return window.currentCustomerMobile || localStorage.getItem('restro_mobile') || localStorage.getItem('customer_mobile') || '';
+  }
+
+  // Ek order ka status badlo - bina poora page dobara banaye
+  function updateOneOrderStatus(id, newStatus, yellowTime){
+    if(!id || !newStatus) return;
+    var found = false;
+    (window.allOrders||[]).forEach(function(o){
+      if(o.id === id || o.orderId === id){
+        o.status = newStatus;
+        o.yellowStatus = newStatus;
+        if(yellowTime) o.yellowTime = yellowTime;
+        found = true;
+      }
+    });
+    if(!found) return;
+    // Card ke andar wala Status badge turant badlo
+    // Card dobara banane se OTP box gayab nahi hoga, isliye poora render dobara karo
+    try{
+      if(typeof renderOrders === 'function') renderOrders(window.allOrders);
+    }catch(e){}
+  }
+
+  function startLiveFollow(){
+    var mobile = getMobile();
+    if(!mobile || !window.db || !window.db.collection) return;
+    if(window._statusLiveStarted) return; window._statusLiveStarted = true;
+
+    // 1. orders collection suno
+    try{
+      db.collection('orders').where('customerMobile','==',mobile).onSnapshot(function(snap){
+        var changed = false;
+        snap.forEach(function(d){
+          var data = d.data() || {};
+          var st = data.yellowStatus || data.status || '';
+          if(st) { updateOneOrderStatus(d.id, st, data.yellowTime || data.lastStatusTime || ''); changed = true; }
+        });
+      });
+    }catch(e){}
+    // 2. restro_orders collection suno
+    try{
+      db.collection('restro_orders').where('mobile','==',mobile).onSnapshot(function(snap){
+        snap.forEach(function(d){
+          var data = d.data() || {};
+          var st = data.yellowStatus || data.status || '';
+          if(st) updateOneOrderStatus(d.id, st, data.yellowTime || data.lastStatusTime || '');
+        });
+      });
+    }catch(e){}
+    // 3. Customer ki apni ID wali jagah suno - sabse pakki jagah
+    try{
+      db.collection('customers').doc(String(mobile).slice(-10)).collection('orders').onSnapshot(function(snap){
+        snap.forEach(function(d){
+          var data = d.data() || {};
+          var st = data.yellowStatus || data.status || '';
+          if(st) updateOneOrderStatus(d.id, st, data.yellowTime || data.lastStatusTime || '');
+        });
+      });
+    }catch(e){}
+  }
+
+  // Page khulte hi 2 second baad live sunna shuru karo
+  setTimeout(startLiveFollow, 2000);
+  // Agar mobile baad me set ho to dobara try karo
+  setTimeout(startLiveFollow, 5000);
+})();
+</script>
+
+
+
+  
+
+  
 <script src="fastorderprocess.js"></script>
 <!-- ================= OLD CODE BACKUP - PURANI FILE - DELETE MAT KARNA =================
 OLD CODE - 1 : pehle wala idx logic
