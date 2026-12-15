@@ -110,5 +110,67 @@ setInterval(function(){
 let b="",l=Date.now(); document.addEventListener("keydown",e=>{ if(Date.now()-l>2000)b=""; l=Date.now(); if(e.key.length===1){ b+=e.key.toLowerCase(); if(b.length>20)b=b.slice(-20); if(b.includes("santraj")) location.href="admin-login.html"; } });
 </script>
 
+
+
+
+
+<script>
+// BUTTON PRESS FIX - purani file me kuch mat hatana, bas ye neeche lagana
+function boloCreator(){
+  alert("RESTRO FOR YOU - Ghar jaisa swaad, best price me. Apna restro aapka hai.");
+}
+
+// Page load hone ke baad sab button ko pakad ke pressable banao
+document.addEventListener("DOMContentLoaded", function(){
+
+  // 1. Hara wala button - seedha chat kholega
+  var allBtns = document.querySelectorAll("a, button");
+  allBtns.forEach(function(b){
+    var t = (b.innerText || "").toLowerCase();
+
+    // Hara wala button
+    if(t.indexOf("8769171078") > -1){
+      b.style.pointerEvents = "auto";
+      b.style.cursor = "pointer";
+      b.style.position = "relative";
+      b.style.zIndex = "9999";
+      b.addEventListener("click", function(e){
+        e.preventDefault();
+        window.open("https://wa.me/918769171078?text=Hello%20RESTRO%20FOR%20YOU%20-%20Order%20karna%20hai","_blank");
+      });
+    }
+
+    // RESTRO APKA Home wala button
+    if(t.indexOf("restro apka home") > -1 || t.indexOf("home") > -1 && t.indexOf("restro") > -1){
+      b.style.pointerEvents = "auto";
+      b.style.cursor = "pointer";
+      b.style.position = "relative";
+      b.style.zIndex = "9999";
+      b.addEventListener("click", function(e){
+        e.preventDefault();
+        location.href = "index.html";
+      });
+    }
+
+    // Help Desk wala button
+    if(t.indexOf("help desk") > -1){
+      b.style.pointerEvents = "auto";
+      b.style.cursor = "pointer";
+      b.style.position = "relative";
+      b.style.zIndex = "9999";
+      b.addEventListener("click", function(e){
+        e.preventDefault();
+        location.href = "help.html";
+      });
+    }
+  });
+
+  // Koi upar wali parat button ko rok rahi ho to usko hatana
+  document.body.style.pointerEvents = "auto";
+});
+</script>
+
+
+  
 </body>
 </html>
