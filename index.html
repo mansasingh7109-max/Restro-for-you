@@ -368,5 +368,38 @@ setInterval(changeFastDelivery, 2000);
 <script src="all-orders-save.js"></script>
 <script src="usage-monitor.js"></script>
 <script src="loading-guard.js"></script>
+
+
+<script>
+/* Pehle 6 products, phir 6-6 karke sab - Refresh fast */
+(function(){
+  var dikhaye = 6;
+  function cards(){
+    var list = [];
+    document.querySelectorAll('button').forEach(function(b){
+      if(b.textContent.trim() === 'Add to Cart'){
+        var card = b.parentElement && b.parentElement.parentElement;
+        if(card && list.indexOf(card) === -1) list.push(card);
+      }
+    });
+    return list;
+  }
+  function lagao(){
+    var list = cards();
+    if(!list.length) return;
+    list.forEach(function(card, i){
+      card.style.display = i < dikhaye ? '' : 'none';
+    });
+    if(dikhaye < list.length){
+      dikhaye += 6;
+      setTimeout(lagao, 800);
+    }
+  }
+  setTimeout(lagao, 500);
+  setTimeout(lagao, 2000);
+})();
+</script>
+
+
   
 </body></html>
