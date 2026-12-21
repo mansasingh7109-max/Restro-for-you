@@ -400,6 +400,14 @@ setInterval(changeFastDelivery, 2000);
 })();
 </script>
 
-
+<script>
+// Photo jaldi load karne ke liye - purana code delete ni karna
+setInterval(function(){
+  document.querySelectorAll('img').forEach(function(img){
+    img.loading = 'lazy';
+    img.decoding = 'async';
+  });
+}, 1000);
+</script>
   
 </body></html>
