@@ -401,13 +401,33 @@ setInterval(changeFastDelivery, 2000);
 </script>
 
 <script>
-// Photo jaldi load karne ke liye - purana code delete ni karna
-setInterval(function(){
-  document.querySelectorAll('img').forEach(function(img){
-    img.loading = 'lazy';
-    img.decoding = 'async';
-  });
-}, 1000);
+// Products turant dikhane ke liye cache - purana code ke sath
+(function(){
+  function gridDhundo(){
+    var sab = document.querySelectorAll('div');
+    for(var i=0;i<sab.length;i++){
+      if(sab[i].children.length>=4 && sab[i].innerText.indexOf('Add to Cart')>-1 && sab[i].innerText.indexOf('₹')>-1){
+        return sab[i];
+      }
+    }
+    return null;
+  }
+  // Pehle save wala turant dikhao
+  setTimeout(function(){
+    var g = gridDhundo();
+    var save = localStorage.getItem('restroProductsCache');
+    if(g && save && g.innerText.indexOf('Loading')>-1){
+      g.innerHTML = save;
+    }
+  }, 300);
+  // Jab sare aa jaye to save kar lo
+  setInterval(function(){
+    var g = gridDhundo();
+    if(g && g.children.length>4 && g.innerText.indexOf('Loading')==-1){
+      localStorage.setItem('restroProductsCache', g.innerHTML);
+    }
+  }, 2000);
+})();
 </script>
   
 </body></html>
